@@ -5,14 +5,14 @@ bestaat uit twee kolommen in serie: **K-01** haalt de pitch uit de ruwe vetzuren
 in een C16-rijke en een C18-rijke stroom.
 
 Dit is de **uitlegmodule** (model 1): zij laat zien waarom de kolom doet wat ze doet. Een tweede module, de
-**bedieningsmodule** (versie 0.16, [`vetzuurkolom-bediening.html`](vetzuurkolom-bediening.html)), laat zien
+**bedieningsmodule** (versie 1.0, [`vetzuurkolom-bediening.html`](vetzuurkolom-bediening.html)), laat zien
 hoe je de installatie bedient: DCS-schermen met faceplates, regelaars, alarmen en beveiligingen. Begin met de uitlegmodule;
 wie de wetten kent, begrijpt in de bedieningsmodule waarom een regelaar of beveiliging zo is ingesteld. In de
 bedieningsmodule opent een klik bij een regel of een apparaat de uitlegmodule in een tweede tabblad; de terugbalk daar brengt
 je terug, terwijl de bedieningsmodule doorloopt. Dat werkt als de twee bestanden in dezelfde map staan. In Firefox brengt de
 terugbalk je niet zelf terug: ga dan naar het andere tabblad.
 
-**Versie 1.1.20, 27 november 2026.**
+**Versie 1.1.23, 8 december 2026.**
 
 - **Openen:** [`index.html`](index.html), de startpagina, of meteen [`vetzuurkolom.html`](vetzuurkolom.html) downloaden en
   dubbelklikken. Geen installatie, geen internet, geen server; alles zit in het ene bestand. Staan de twee in dezelfde map,
@@ -56,25 +56,29 @@ met storingen om te oefenen en een nabespreking.
   daar een beveiliging heeft. Een tripgrens is per installatie vastgelegd, in de veiligheidsstudie, en is geen vast getal;
   daarom staan de grenzen erbij als die van "het bedieningsmodel (in ontwikkeling)": de bedieningsmodule, een tweede model van
   dezelfde installatie, waar ze zijn ingesteld. Zij staat in dezelfde map.
-- **Nog niet beproefd door een operator uit de doelgroep.** De bouwer heeft één blinde diagnostische doorloop gedaan. Of
+- **Niet beproefd met een groep operators uit de doelgroep.** De bouwer heeft één blinde diagnostische doorloop gedaan. Of
   iemand die de module nooit zag de weg vindt, en of de uitleg de wet overbrengt, is nog niet getoetst.
 - **Geen garantie.** Gebruik is op eigen risico; zie de licentie.
 
 ## De bedieningsmodule
 
-Versie 0.16, 26 november 2026. Dezelfde installatie, maar nu bedien je haar zelf, op DCS-schermen volgens ISA-101.
+Versie 1.0, 8 december 2026. Dezelfde installatie, maar nu bedien je haar zelf, op DCS-schermen volgens ISA-101.
 
 - **Zes schermen**: het overzicht, per kolom de bodem en de top, en het vacuüm, met de navigatie per kolom en langs de stroom.
 - **Alle zeven regelkringen bedienbaar**, elk met een faceplate en een trend: het bodemniveau en de bodemtemperatuur van beide
   kolommen, de topdruk, het niveau van het refluxvat en de reflux, met AUTO, HAND en waar het kan CAS.
 - **De beveiligingen** met hun trip, een reset met voorwaarden en een eerste-tripmelding, en het venster Beveiliging met alle trips.
+- **De massabalans van de hele installatie** op het overzicht: wat erin gaat, wat eruit gaat, de ophoping in de vaten en het
+  verschil.
 - **Bij elke regel de uitleg**: de soort (natuurwet, definitie, afgeleide methode, correlatie, regelalgoritme of modelaanname), de
   formule en de bron, en een klik naar de uitleg in de uitlegmodule.
-- **Drie scenario's** van eenvoudig naar complex, elk met een nabespreking zonder score: P-01 valt uit, de voeding valt weg, en
-  een luchtlek dat de regelkringen wegregelen.
+- **Vijf scenario's** van eenvoudig naar complex, elk met een nabespreking zonder score: P-01 valt uit, de voeding valt weg, een
+  luchtlek dat de regelkringen wegregelen, een meting die wegdrijft, en een vijfde waarvan pas de nabespreking zegt wat er gebeurde.
+- **Een venster voor de instructeur**: storingen inbrengen, de buitendienst laten antwoorden, en een logboek opslaan.
 
-**Nog niet af:** scenario 4 en 5, een alarmlijst met kwiteren en prioriteit, een scherm voor de instructeur om zelf storingen in te
-brengen, en de condensors als regelkring. Ook de bedieningsmodule is nog niet beproefd door een operator uit de doelgroep.
+**Nog niet af:** de condensors als regelkring, en compacte faceplates die je kunt verplaatsen en vergroten.
+
+Beoordeeld door de maker, zelf procesoperator (VaPro B) en trainer. Niet beproefd met een groep operators.
 
 ## De natuurwetten erachter
 

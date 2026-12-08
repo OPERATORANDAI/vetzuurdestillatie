@@ -57,15 +57,15 @@ body {
   line-height: 1.45;
 }
 main {
-  max-width: 62rem;
+  max-width: 68rem;
   margin: 0 auto;
   /* Compact: de hele pagina past op 1366 × 768 zonder te scrollen, met de disclaimer in beeld (leesronde, ronde 2). */
   padding: 1.1rem 16px 0.6rem;
 }
 h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 0.3rem; }
 h2 { font-size: 1.15rem; line-height: 1.25; margin: 0 0 0.35rem; }
-.wat { font-size: 1.05rem; margin: 0 0 0.9rem; }
-.kaarten { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; margin: 0 0 0.9rem; }
+.wat { font-size: 1.05rem; margin: 0 0 0.6rem; }
+.kaarten { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; margin: 0 0 0.6rem; }
 .kaart {
   display: flex;
   flex-direction: column;
@@ -74,11 +74,12 @@ h2 { font-size: 1.15rem; line-height: 1.25; margin: 0 0 0.35rem; }
   border-radius: 8px;
   padding: 0.8rem 1rem;
 }
-.kaart p { margin: 0 0 0.5rem; }
+.kaart p { margin: 0 0 0.4rem; }
 .kaart__soort { color: var(--tekst-zacht); font-size: 0.9rem; font-weight: 600; }
 .kaart p.kaart__soort { margin-bottom: 0.2rem; }
 .kaart__feiten { color: var(--tekst-zacht); font-size: 0.9rem; }
 .kaart__nog { font-size: 0.9rem; border-left: 3px solid var(--waarschuwing-rand); padding-left: 0.5rem; }
+.kaart__proef { font-size: 0.9rem; }
 .kaart .knoppen { margin-top: auto; }
 .kaart--uit { background: var(--vlak-diep); }
 .knoppen { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center; }
@@ -98,13 +99,13 @@ h2 { font-size: 1.15rem; line-height: 1.25; margin: 0 0 0.35rem; }
 .knop--uit:hover { filter: none; }
 a { color: var(--accent); }
 a:focus-visible, .knop:focus-visible { outline: 3px solid var(--tekst); outline-offset: 3px; }
-.route { margin: 0 0 0.9rem; }
+.route { margin: 0 0 0.6rem; }
 .disclaimer {
   background: var(--waarschuwing);
   border-left: 4px solid var(--waarschuwing-rand);
   border-radius: 6px;
   padding: 0.5rem 0.9rem;
-  margin: 0 0 0.8rem;
+  margin: 0 0 0.6rem;
 }
 .disclaimer p { margin: 0.1rem 0; }
 footer { border-top: 1px solid var(--rand); padding-top: 0.5rem; color: var(--tekst-zacht); font-size: 0.9rem; }
@@ -121,7 +122,7 @@ footer p { margin: 0.15rem 0; }
       <p class="kaart__soort">Model 1 · de uitlegmodule</p>
       <h2 id="kaart-uitleg">Waarom doet de kolom wat ze doet?</h2>
       <p>Bij elk apparaat in het processchema en het P&amp;ID: wat het doet, welke wet erachter zit en wat er misgaat. <span data-getal="wetvensters">24</span> wetvensters, <span data-getal="leertaken">7</span> storingen als leertaak, <span data-getal="begrippen">63</span> begrippen, en de installatie in de tijd, met trends en een nabespreking.</p>
-      <p class="kaart__feiten">Versie 1.1.20 · 27 november 2026 · één bestand, werkt zonder internet</p>
+      <p class="kaart__feiten">Versie 1.1.23 · 8 december 2026 · één bestand, werkt zonder internet</p>
       <div class="knoppen">
         <a class="knop" href="vetzuurkolom.html">Open</a>
         <a href="vetzuurkolom.html" download="vetzuurkolom.html">Download voor offline gebruik</a>
@@ -130,9 +131,10 @@ footer p { margin: 0.15rem 0; }
     <section class="kaart" aria-labelledby="kaart-bediening">
       <p class="kaart__soort">Model 2 · de bedieningsmodule</p>
       <h2 id="kaart-bediening">Hoe bedien je de installatie?</h2>
-      <p>DCS-schermen volgens ISA-101, met faceplates, regelaars, alarmen en beveiligingen: alle <span data-getal="kringen">7</span> regelkringen, en <span data-getal="scenarios">3</span> scenario's met een nabespreking. Bij een regel of een apparaat opent een klik de uitlegmodule in een tweede tabblad.</p>
-      <p class="kaart__nog">Nog niet af: scenario 4 en 5, een alarmlijst met kwiteren, een scherm voor de instructeur, en de condensors als regelkring.</p>
-      <p class="kaart__feiten">Versie 0.16 · 26 november 2026 · één bestand, werkt zonder internet</p>
+      <p>DCS-schermen volgens ISA-101, met faceplates, regelaars, alarmen en beveiligingen: alle <span data-getal="kringen">7</span> regelkringen, en <span data-getal="scenarios">5</span> scenario's met een nabespreking. Bij een regel of een apparaat opent een klik de uitlegmodule in een tweede tabblad.</p>
+      <p class="kaart__nog">Nog niet af: de condensors als regelkring, en compacte faceplates die je kunt verplaatsen en vergroten.</p>
+      <p class="kaart__proef">Beoordeeld door de maker, zelf procesoperator (VaPro B) en trainer. Niet beproefd met een groep operators.</p>
+      <p class="kaart__feiten">Versie 1.0 · 8 december 2026 · één bestand, werkt zonder internet</p>
       <div class="knoppen">
         <a class="knop" href="vetzuurkolom-bediening.html">Open</a>
         <a href="vetzuurkolom-bediening.html" download="vetzuurkolom-bediening.html">Download voor offline gebruik</a>
@@ -145,7 +147,7 @@ footer p { margin: 0.15rem 0; }
   <section class="disclaimer" aria-label="Disclaimer">
     <p><strong>Lesmateriaal, geen ontwerpgereedschap en geen operator training simulator.</strong></p>
     <p>Generieke, afgeronde waarden; geen gegevens van een bestaande installatie of werkgever. Waarden zonder bron zijn gemarkeerd.</p>
-    <p>Nog niet beproefd door een operator uit de doelgroep. Geen garantie.</p>
+    <p>Niet beproefd met een groep operators uit de doelgroep. Geen garantie.</p>
   </section>
 
   <footer>

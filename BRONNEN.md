@@ -4697,6 +4697,65 @@ en begint bij de druk van de vorige stap. Vraagt de damp op de grens van het mod
 **Wat dit niet is.** De druk blijft een evenwicht en geen toestand, en de condensor blijft een
 factor. Dat staat op de lijst voor een volgende versie.
 
+### 20.21 De bodem van K-02 als goed gemengd vat (`WET_BODEM_GEMENGD`, afgeleide methode; v1.1.22)
+
+**Geen stofwaarde en geen apparaatgegeven: een wet uit de dynamica van een kolom.** Tot v1.1.22 stond de bodem van K-02 in elke
+tijdstap op de snede die het bed bij de reflux en de verdeling van die stap stationair levert (`scheidingUitReflux`, 20.9 en
+20.18). Na een trip, met D en B allebei bijna nul, sprong de verdeling D/(D+B) tussen het ontwerp (0,455) en de rand (0,98), en de
+bodemtemperatuur sprong mee tussen 250,1 en 255,7 °C: in model 2 ging de TAH van K-02 in scenario 1 en 2 twintig keer aan
+(besluit K1 van de gebruiker, 3 december 2026).
+
+**De wet.** De componentbalans over de bodem, met de bodem goed gemengd en de damp uit E-03 in evenwicht met de bodem:
+
+    d(M·x_i)/dt = L·x_L,i − V·y_i − B·x_i,   dM/dt = L − V − B,   dus   M·dx_i/dt = L·(x_L,i − x_i) − V·(y_i − x_i)
+
+met M de inhoud van de bodem [kg], x_i de samenstelling van de bodem [-], L de vloeistof uit het bed [kg/s] met samenstelling x_L,
+V de damp uit E-03 [kg/s] met samenstelling y, en B de bodemafvoer [kg/s]. Massa- en molfracties lopen hier door elkaar zoals in de
+rest van het oefenmodel; de inhoud en de stromen zijn op massabasis.
+
+**Bron.** S. Skogestad, "Dynamics and control of distillation columns: a tutorial introduction", *Trans IChemE* 75 A (1997), 539–562.
+Gelezen in de ingezonden versie op de site van de auteur (skoge.folk.ntnu.no, publications/1997/dist_plenary/submitted_version):
+vergelijking (38) op blz. 11, "M1 dx1/dt = L2 x2 − V1 y1 − B x1" (de reboiler), en de vergelijkingen (48) tot en met (55) op blz. 20
+en 21, de tijdconstante als "change in holdup of one component" gedeeld door "imbalance in supply of this component". De gepubliceerde
+versie op dezelfde site is gescand en niet gelezen; daar kan de nummering afwijken.
+
+**Soort:** afgeleide methode. Behoud van massa per component is een natuurwet; de twee aannames - goed gemengd, damp in evenwicht -
+maken er een afgeleide methode van.
+
+**Van de balans naar de stap.** Het model kent x_L niet, wel x_in: de snede die het bed bij deze reflux en deze verdeling stationair
+levert. Stationair is dx/dt = 0, dus L·x_L = V·y(x_in) + B·x_in. Met y_i ≈ K_i·x_i (K_i = y_i/x_i in de bodem nu):
+
+    dx_i/dt = (x_in,i − x_i) · (B + K_i·V) / M,     τ_i = M / (B + K_i·V)
+
+Per stap exact opgelost bij vaste x_in, B, V, K en M (M het gemiddelde over de stap), en daarna genormeerd op een som van 1
+(`mengBodem()` in `simulatie.js`):
+
+    x_i(t + dt) = x_in,i + (x_i − x_in,i) · e^(−dt·(B + K_i·V)/M)
+
+De normering vangt op wat de benadering y ≈ K·x laat liggen: met de echte damp is de som van dx/dt precies nul, met K_i uit de bodem
+nu niet helemaal. De vorm is stabiel bij elke stap (de factor ligt tussen 0 en 1); bij B = V = 0 is de factor precies 1 en verandert
+de bodem niet.
+
+**In het ontwerppunt.** M 954 kg, B 5231 kg/h, V ongeveer 21 000 kg/h; K_i van C14 tot C18:2 3,38, 1,68, 0,80, 0,95 en 1,17; τ_i 0,7,
+1,4, 2,6, 2,3 en 1,9 min. Zonder de damp (τ = M/B, de verblijftijd van 10,9 min) zou de bodem bevriezen zodra de afvoer dicht staat,
+ook als E-03 doorkookt; dat is variant B van het voorstel, niet gekozen (besluit K1).
+
+**Wat het oplost.** In scenario 1 en 2 van model 2 gaat de TAH van K-02 niet meer aan (was 20 en 21 keer); de grootste sprong van de
+bodemtemperatuur in een stap van 1 s is 0,055 K (was 7,7 K). In de voedingstrip van model 1 verschilt een rekenstap van 10 s en 2 s
+nog 0,6 K (was 2,6 K).
+
+**Wat het niet is.**
+- De top heeft in dit model geen voorraad: de samenstelling van de top reageert direct (`SAMENSTELLING_REAGEERT_DIRECT`). Een
+  componentbalans over heel K-02 sluit daarom alleen stationair.
+- De bodem heeft geen warmte-inhoud ("Naar v1.2", punt 26).
+- De vertraging van de gemeten samenstelling (`tau_profiel`, 20.3) blijft zoals zij is; zij komt nu bovenop de bodem ("Naar v1.2",
+  punt 31; besluit K6).
+- K-01 krijgt deze behandeling niet: pitch is daar al een eigen toestand, en de vetzuren in de bodem komen uit de flash (besluit K4).
+- De temperatuurkring van K-02 is opnieuw afgestemd, omdat de bodem trager antwoordt (26.33, besluit K2).
+
+Tests: groep 181 (model 1) en 285 (model 2).
+
+
 ## 21. Damp tegen vloeistof: één foutpatroon, drie keer
 
 ### 21.1 Wat er drie keer misging
@@ -5468,6 +5527,124 @@ beginnen af te breken — dezelfde reden waarom deze kolom onder vacuüm draait.
 
 ---
 
+### 24.1 De aannamen in de gedeelde fysica zonder bron (besluit K11)
+
+Tot ronde 3 naar model 2 v1.0 droegen acht plekken in `src/physics/` een merk dat beloofde dat er nog een bron
+komt. Bij deze acht komt die niet, of is zij gezocht en niet gevonden: het zijn aannamen en ontwerpkeuzes van het model. Besluit K11
+van de gebruiker (5 december 2026, bij het voorstel voor model 2 v1.0): het merk wordt `MODELAANNAME` of `ONTWERPKEUZE`, met een
+verwijzing naar een oordeel hier. Het oordeel staat in de vaste lijst hierboven, met dezelfde drie regels als bij groep A. De twee
+plekken van de profielvertraging (de correlatie en `MODELAANNAMEN` in `simulatie.js`) gaan over dezelfde waarde en hebben samen een
+oordeel. Een controle in de testsuite legt elk commentaar naast zijn oordeel hier, en zakt als het oordeel ontbreekt, een regel mist,
+of het commentaar een ander oordeel noemt.
+
+#### `M1_VUISTREGEL_AFBRAAK` — OORDEEL: `GEEN_BRON`
+
+**Bron:** de praktijkregel "de afbraak verdubbelt per 8 K" (`EA_VUISTREGEL.vuistregel` in `degradation.js`) is niet herleid tot een
+publicatie met een geldigheidsbereik. De literatuurtoets van 15.2 zocht een gepubliceerde activeringsenergie voor de thermische
+polymerisatie van vetzuren bij 200 tot 280 °C onder vacuüm en vond er geen; wat er wel gevonden werd (isomerisatie, oxidatie, pyrolyse
+van petroleumpitch) beschrijft een andere reactie. De regel staat in de code als vertrekpunt van de omkering in 8.23, niet als resultaat.
+
+**Gevoeligheid:** geen, in de berekeningen. `EA_VUISTREGEL` is vervallen (`vervallen: true`): het model rekent de afbraak met de band
+van 31 tot 127 kJ/mol uit 15.2, niet met de 178,4 kJ/mol die de omgekeerde regel geeft. De regel komt alleen in de uitleg voor, als de
+misvatting die 8.23 met een rekensom weerlegt: bij een vaste stap van 8 K zou de activeringsenergie van 180,3 kJ/mol bij 223 °C naar
+223,6 kJ/mol bij 280 °C moeten lopen.
+
+**Wat het zou sluiten:** een publicatie die de regel noemt met de reactie en het temperatuurgebied waarvoor hij geldt. Ook dan blijft
+hij vervallen: een gemeten activeringsenergie voor de polymerisatie van vetzuren zou de band van 15.2 vervangen, niet de vuistregel.
+
+#### `M2_INHOUD_SUMP_EN_FILM` — OORDEEL: `GEEN_BRON_MOGELIJK`
+
+**Bron:** de inhouden van de ruime sump (3,0 m³) en de dunne film (0,10 m³) in `CONFIGURATIES` (`dynamics.js`) zijn ronde waarden ter
+illustratie, geen apparaatgegevens van een bestaande kolom. Er kan geen bron voor zijn: de twee configuraties bestaan alleen om naast de
+vallende film van K-01 te zetten, en een ander getal zou dezelfde les geven. De vallende film zelf heeft wel een afleiding: haar inhoud
+komt uit de meetkunde van de bodem van K-01 (20.13).
+
+**Gevoeligheid:** geen op de simulatie: het oefenmodel rekent met de bodem van K-01 uit 20.13, niet met deze twee. In de vergelijking
+van 8.28 schaalt de verblijftijd en de afbraakdosis evenredig met de inhoud, en blijft het pitchgehalte gelijk (de stationaire balans
+kent geen inhoud). Met de dichtheid uit hoofdstuk 4 en 340 kg/h bodemstroom: de ruime sump 387 min, de vallende film 76,3 min, de dunne
+film 12,9 min (8.29). Een twee keer zo grote ruime sump verdubbelt haar verblijftijd; het pitchgehalte blijft 58,82 massaprocent.
+
+**Wat het zou sluiten:** niets hoeft gesloten te worden. Wie de getallen "typisch" in plaats van "rond" wil noemen, heeft een handboek
+nodig met de vloeistofinhoud van een ketelreboiler en een dunnefilmverdamper bij deze doorzet.
+
+#### `M3_ONTWERPKEUZES_K01` — OORDEEL: `GEEN_BRON_MOGELIJK`
+
+**Bron:** de ontwerpkeuzes van K-01 in `KOLOMMEN['K-01'].ontwerpkeuzes` (`installatie.js`): 4 procent bodemafname, zes theoretische
+trappen, 20 mbar aan de top, en de voeding boven het bed. Het zijn keuzes van dit model, geen apparaatgegevens; er kan geen bron voor
+zijn. Elke keuze heeft haar reden in deze lijst: de bodemafname uit de afweging van module 4 (10.4), de trappen uit Fenske met een
+oneindige vluchtigheid tegen pitch (17.3), de topdruk uit het meetvenster van de dampspanningsdata (9.3), de voedingsplaats uit 17.6.
+
+**Gevoeligheid:** de bodemafname is de grootste. Alle pitch gaat naar de bodem, dus het pitchgehalte daar is de pitchfractie van de
+voeding gedeeld door de bodemafname: bij 4 procent 50 massaprocent. Met een evenwichtstrap (10.4) staat de bodem bij 3 procent op
+239,3 °C en bij 5 procent op 231,1 °C. De topdruk werkt via Clausius-Clapeyron door in elke kooktemperatuur; onder 20 mbar rekent het
+model buiten het meetvenster (9.3). De zes trappen werken alleen door in de bedhoogte en de drukval van K-01.
+
+**Wat het zou sluiten:** niets: een ontwerpkeuze krijgt geen literatuurbron. Wat wel kan, is de keuzes naast een openbare beschrijving
+van een pitchkolom leggen (een octrooi of een vakartikel), zoals 9.3 dat voor de topdruk doet.
+
+#### `M4_FMAX_PER_INTERN` — OORDEEL: `GEEN_BRON`
+
+**Bron:** de floodinggrens per soort intern in `INTERNEN` (`packing.js`): F_max 2,5 voor gestructureerde pakking en 2,0 voor gestorte
+pakking en zeefschotels, ronde praktijkwaarden (14.2). Er is geen bron voor overgenomen. Bij de ronde van de open bronnen (22 november
+2026) bleven "de getallen van de internen" open. Kister (1992) staat in 7.1 alleen op boekniveau, zonder hoofdstuk of bladzijde. De
+enige meting bij diep vacuüm in deze lijst, Schulz e.a. (2018, 14.2), geeft het floodingpunt van een gaaspakking als drukval (minder
+dan 3,0 mbar/m bij 0,02 bara), niet als F-factor.
+
+**Gevoeligheid:** de kolom wordt ontworpen op driekwart van F_max (`F_ontwerp_fractie`, 20.13). De F-factor is F = u·√ρ, dus bij een
+vaste dampstroom is de doorsnede omgekeerd evenredig met F en de diameter met √F. Tien procent hogere F_max geeft een ongeveer 5 procent
+kleinere diameter en 10 procent minder doorsnede. Daarmee krimpt de bodeminhoud (V = π/4·D²·h, 20.13) en de verblijftijd met 10 procent,
+en de afbraakdosis mee. De scheiding en de temperaturen raken er niet door.
+
+**Wat het zou sluiten:** een floodingkaart of een capaciteitsfactor uit een handboek of een meting, voor een plaatpakking van ongeveer
+250 m²/m³ bij diep vacuüm, met de bladzijde erbij.
+
+#### `M5_TAU_PROFIEL` — OORDEEL: `GEEN_BRON_MOGELIJK`
+
+**Bron:** de profielvertraging bij ontwerpbelasting, 25 minuten (`MODELAANNAMEN.tau_profiel_ontwerp_min`, en `tau_ontwerp` in
+`CORRELATIE_PROFIELVERTRAGING` in `simulatie.js`; 20.2 en 20.3). Er kan geen gemeten bron voor zijn: de vertraging hangt af van de
+vloeistofinhoud van het bed, en die is voor deze kolom zelf een aanname. Wel kan zij worden afgeleid: Skogestad (1997), vergelijking 56,
+met de holdup van het bed als aanname ("Naar v1.2", punt 31). Voor K-02 komt 25 minuten overeen met een vloeistoffractie van ongeveer
+6 procent van het bed; voor K-01 geven de maten 2 tot 3 minuten.
+
+**Gevoeligheid:** alleen het pad, niet de eindtoestand: bij een halve en een dubbele waarde komt het model op dezelfde stationaire stand
+uit (20.7). Wat verandert, is hoe ver de gemeten samenstellingen op de trend achterlopen. Bij K-01 reageert het model daardoor trager
+dan een echte kolom.
+
+**Wat het zou sluiten:** de afleiding met Skogestad (1997), vergelijking 56, voor beide kolommen, met een bron of een afleiding voor de
+vloeistoffractie van een gestructureerde pakking.
+
+#### `M6_CONDENSORUITLAAT` — OORDEEL: `GEEN_BRON_MOGELIJK`
+
+**Bron:** de temperatuur aan de uitlaat van de condensor, 100 °C (`MODELAANNAMEN.T_condensoruit_C` in `simulatie.js`), dezelfde waarde
+als het rekenvoorbeeld van module 7. Het is een ontwerpkeuze binnen twee grenzen uit deze lijst, geen meetwaarde, en er kan geen bron
+voor zijn: onder het stolpunt van het destillaat, 62,9 °C, loopt de condensor dicht (8.14), en hoe warmer de uitlaat, hoe meer
+productdamp met de lucht naar de vacuümpomp gaat (8.17).
+
+**Gevoeligheid:** klein bij het ontwerppunt. De productdamp is 0,003 procent van de zuigbelasting bij 100 °C en 20 mbar, en 0,59 procent
+bij 140 °C (13.6). Het productverlies via de pomp is volgens de tabel van module 7 (10 kg/h lek, 20 mbar) 0,0031 kg/h bij 100 °C en
+0,52 kg/h bij 140 °C. In het oefenmodel staat de uitlaat vast; een condensorstoring die haar laat oplopen, zou dit opnieuw vragen (13.6).
+
+**Wat het zou sluiten:** niets voor de waarde zelf: het is een keuze. De gevolgen hangen aan de dampspanning ver onder het meetvenster;
+zie `M7_MEESLEEPTABEL`.
+
+#### `M7_MEESLEEPTABEL` — OORDEEL: `DEELS_GESLOTEN`
+
+**Bron:** de meesleeptabel van module 7 (`MEESLEEP_TEGENOVER_STOLLEN.meesleeptabel` in `vacuum.js`) rekent de dampspanning van C16:0 uit
+bij 80 tot 140 °C, 70 tot 130 K onder het gemeten venster van 210 tot 260 °C (23.8). *Gesloten* is de vorm: het verlies loopt
+exponentieel met de uitlaattemperatuur, en dat staat overeind bij alle drie de bronnen van 23.8 (de gemeten set van Falleiro 2012
+doorgetrokken, de vervallen set van Stull, en de correlatie-GC van Wilson en Chickos, de enige met data in dat gebied). *Niet gesloten*
+is het absolute getal: bij 80 °C liggen de drie bronnen een factor duizend uiteen (0,0012 Pa, 1,22 Pa en 0,13 Pa), bij 140 °C een
+factor vijf.
+
+**Gevoeligheid:** op het absolute verlies groot, op de les niet. De tabel rekent met de gemeten set: van 0,000053 kg/h bij 80 °C naar
+0,52 kg/h bij 140 °C, over 60 K een factor tienduizend. Met de set van Wilson en Chickos zou het verlies bij 80 °C ongeveer honderd keer
+groter zijn. De simulatie raakt het niet: zij rekent met een vaste uitlaat van 100 °C (`M6_CONDENSORUITLAAT`), waar de productdamp in de
+zuigbelasting verwaarloosbaar is (13.6).
+
+**Wat het zou sluiten:** een dampspanningsmeting van C16:0 tussen 350 en 420 K (23.8).
+
+---
+
 ## 25. Meetruis en verstoringen: een ontwerpkeuze, geen meting
 
 Staat in `src/physics/ruis.js`. Vierde doorloop.
@@ -5626,7 +5803,11 @@ transmitter op dezelfde bodem: dezelfde sigma als de meting van de regelkring, m
 ruistrekking (zaadwaarde `seed|LSLL`). De beveiliging leest alleen die; wijzen de twee metingen
 iets anders aan, dan volgt zij de hare. Een regelalgoritme van deze installatie, geen bron: de reden is
 **onafhankelijkheid, niet redundantie** - een storing in de meting van de kring mag niet tegelijk de
-regeling en haar beveiliging wegnemen.
+regeling en haar beveiliging wegnemen. De norm die deze onafhankelijkheid vraagt, is IEC 61511-1 (*Functional safety - Safety
+instrumented systems for the process industry sector*, deel 1), 2e uitgave, 2016, met wijziging 1, 2017: de regeling en de beveiliging
+zijn zo gescheiden dat een fout in de regeling de werking van de beveiliging niet aantast. De paragraaf van de 2e uitgave is niet
+ingezien; in de 1e uitgave (2003) staat het in 11.2.4 (ingezien in de identieke Indiase overname IS/IEC 61511-1:2003). De soort blijft
+regelalgoritme: de keuze voor een tweede transmitter is van deze installatie; de norm zegt niet hoe.
 
 Valt de meting van de regelkring uit, dan trept de beveiliging niet. Valt haar eigen meting uit,
 dan trept zij wel.
@@ -5688,6 +5869,35 @@ kring bij het terugschakelen naar AUTO zonder afwijking begint. Daarbij:
 De klep springt in geen van beide gevallen (het stootvrije omschakelen hierboven); met een gezet
 setpoint gaat de kring na het terugschakelen wel naar dat setpoint regelen. Een keuze van deze
 installatie: elders kan het setpoint in HAND altijd volgen, of nooit.
+
+### 26.7 De veldlaag: transmitter en klep
+
+**De niveautransmitter (LT)** gebruikt de ruis van de uitlegmodule (meting `n_K01`): dezelfde
+standaardafwijking van een procentpunt, dezelfde zaadwaarde. Er komt geen eigen ruisgetal bij. Het
+meetbereik is de hele bodem, nul tot honderd procent; daarbuiten blijft de transmitter op de grens
+staan en meldt hij `BUITEN_BEREIK`. Een uitgevallen transmitter meldt `SLECHT`, zonder waarde.
+
+**De klep blijft staan bij een slecht of ontbrekend signaal (fail-in-place).** Een keuze van dit
+model, geen gegeven. Veel kleppen gaan bij signaalverlies juist dicht of open, afhankelijk van hoe
+de beveiliging is ontworpen. De klep heeft geen looptijd: zij staat meteen op de gevraagde stand.
+
+**Een klep die vastloopt, blijft staan (`WET_KLEP_VAST`, modelaanname).** Dezelfde keuze, als storing
+die de instructeur inbrengt, voor de zeven regelkleppen: de klep volgt de regelaar niet meer en blijft
+op haar stand, ook als een beveiliging haar dicht wil hebben. Een keuze van dit model, geen gegeven en
+zonder bron. Een echte klep kan ook schokkerig bewegen (stick-slip) of langzaam verlopen. Een vastgelopen
+klep geeft geen eigen melding; het verschil tussen de uitgang van de regelaar en de stand van de klep is
+het enige teken.
+
+**Een vastgelopen klep en een beveiliging.** Een klep die mechanisch vastzit, gaat ook niet dicht als een beveiliging de aandrijving ontlucht. Een beveiliging die via de regelklep ingrijpt, werkt daarom niet zolang die klep
+vastzit. Gemeten in het model, zonder meetruis, de TIC's in HAND: TV van E-01 vast op 80 %, P-03 valt uit; de laag op E-01 trept na
+1,23 min, maar E-01 verwarmt door tot de bodem van K-01 op 280,0 °C staat, de temperatuur van de olie (`WET_MEDIUMPLAFOND`); met
+een klep die dichtgaat blijft de bodem op 256,8 °C. Een echte installatie heeft daarom een eigen afsluiter, een
+eindelement van de beveiliging los van de regeling. IEC 61511-1:2003, 11.2.10 (1e uitgave, tekst ingezien in de identieke Indiase
+overname IS/IEC 61511-1:2003, opnieuw op 5 december 2026): een apparaat dat een deel van een veiligheidsfunctie uitvoert, wordt niet
+ook voor de regeling gebruikt als een falen ervan de regeling laat falen en zo een beroep op de veiligheidsfunctie doet, tenzij een
+analyse laat zien dat het totale risico aanvaardbaar is; de opmerking erbij noemt sensoren en kleppen als voorbeeld. Dat een
+installatie daarom meestal een eigen afsluiter heeft, is algemene vakkennis, geen eis uit die paragraaf. Dit model heeft die
+afsluiter niet. Het waarom-paneel van de kleppen en de nabespreking zeggen dit.
 
 ### 26.8 De besturingslaag: LSLL-grenzen en het gedrag vlak bij dicht
 
@@ -6291,7 +6501,7 @@ het verschil halveert ruim per uur en is na drie uur kleiner dan een honderdste 
 integrerende actie doet haar werk. Model 1 noemt dit "de
 snelste kring van de kolom"; dat is zij in model 2 niet.
 
-**Het setpoint** heeft als bovengrens 23,50 mbar (26.36); erbuiten wordt het geweigerd met een
+**Het setpoint** heeft als bovengrens 23,39 mbar (26.36, naar beneden afgerond op 0,01 mbar); erbuiten wordt het geweigerd met een
 melding (26.16).
 
 **Een topdruk boven het meetbereik: `WET_DRUK_BOVEN_BEREIK`, regelalgoritme.** Verzadigt de
@@ -6568,6 +6778,28 @@ Kp = 2,06 klepstand per eenheid niveau, dus
 de P-actie alleen vraagt voor een dichte klep e = Δu/Kp, ongeveer 24 procent; de I-actie haalt
 daar binnen ongeveer een sluittijd een groot deel af. De uitleg zegt wat het niveau na een trip doet, en dat
 de operator de kring zelf in HAND kan zetten om het ergens anders te houden.
+
+**De massabalans van de hele installatie (`WET_MASSABALANS_INSTALLATIE`, afgeleide methode; sinds model 2 v1.0).** Dezelfde wet
+als bij de bodem van K-02, nu over de hele installatie: dM/dt = Σ in − Σ uit, met M in kg en de stromen in kg/h. Het overzicht
+toont vier getallen:
+
+- **in**: de voeding via P-03;
+- **uit**: de pitch via P-01, het C18-rijke product via P-02, het C16-rijke product via P-04, en de damp die een condensor niet
+  condenseert en naar het vacuüm gaat;
+- **ophoping** (dM/dt): hoeveel de inhoud van de bodem van K-01, de bodem van K-02 en refluxvat V-02 per uur verandert, plus wat er
+  in de leiding van K-01 naar K-02 bijkomt;
+- **verschil** = in − uit − ophoping.
+
+De ophoping komt niet uit de stromen, maar uit de verandering van de vatinhouden. Daardoor is het verschil een echte controle: een
+stroom die het model vergeet, staat in het verschil. Bron: behoud van massa in de tijd, in het handboek van Seborg, Edgar,
+Mellichamp en Doyle, *Process Dynamics and Control*, 4e druk, Wiley, 2016 (7.1 en 16.1). Geldigheid: behoud van massa geldt altijd.
+In dit model zijn in en uit de stromen van het model zelf, zonder meetruis. In een echte installatie komen zij van debietmeters, elk
+met een eigen meetfout, en sluit de balans nooit precies.
+
+Voorbeeld uit de simulator (het ontwerppunt, meetruis uit, de TIC's in AUTO, na een uur rust): in 10 000 kg/h; uit 9 999,98 kg/h
+(pitch 400,0, C18-rijk 5 231,4 en C16-rijk 4 368,6 kg/h); ophoping 0,015 kg/h; verschil ongeveer 10⁻¹⁰ kg/h. Een minuut nadat de
+voeding wegvalt: in 0, uit 9 384 kg/h, ophoping −9 384 kg/h. De vaten lopen leeg, en het verschil blijft nul. Voor de operator: in
+rust is uit gelijk aan in. Loopt een vat vol of leeg, dan staat dat in de ophoping, niet in het verschil.
 
 **De grens van het model bij de massabalans.** Het bed van K-02 houdt in het model geen
 vloeistof vast: `afgeleidenK02()` in `simulatie.js` rekent dM/dt = F + L − V − B, en wat bovenin het bed komt,
@@ -7135,6 +7367,30 @@ zonder ruis, rekenstap 1 s, en de klepruis met de meetruis aan (seed 7, rekensta
 
 Met λ = θ komt de meetruis van 0,2 K versterkt op de klep; met λ = 3τ volgt de regelaar een stap omhoog pas na dertien minuten.
 
+**Opnieuw in v1.1.22: de staptest met de bodem als goed gemengd vat** (20.21; besluit K2 van de gebruiker, 3 december 2026). De
+getallen hierboven (K 13,5, θ 10 s, τ 45 s, λ 45 s) gelden tot v1.1.22. Met de voorraad in de bodem antwoordt zij trager op E-03;
+met de oude afstemming ging de TIC slingeren (in scenario 4 tot 247,7 en 251,2 °C, en groeiend). Dezelfde staptest, op de branch
+`componentbalans-k02`, gemeten op 3 december 2026:
+
+| stap | ΔT eind | K [K per klepslag] | K [K/kW] | θ (2 %) | t63 | τ = t63 − θ | piek |
+|---|---|---|---|---|---|---|---|
+| +0,05 | +0,452 K | 9,04 | 0,0040 | 26 s | 122 s | 96 s | +0,573 K |
+| −0,05 | −0,665 K | 13,31 | 0,0059 | 30 s | 119 s | 89 s | −1,001 K |
+| +0,02 | +0,233 K | 11,64 | 0,0052 | 28 s | 118 s | 90 s | +0,319 K |
+| −0,02 | −0,262 K | 13,10 | 0,0058 | 30 s | 116 s | 86 s | −0,407 K |
+| +0,10 | +0,713 K | 7,13 | 0,0032 | 24 s | 121 s | 97 s | +0,989 K |
+
+Vastgelegd: **K = 13,3 K per klepslag** (de grootste), **θ = 28 s** en **τ = 93 s** (het gemiddelde van ±0,05, zoals groep 261 haar
+meet), en **λ = τ = 93 s**: Kp = 93 / (13,3 · (93 + 28)) = **0,058 per K**, Ti = min(93 ; 4 · 121) = **93 s**. De regel is dezelfde;
+alleen de staptest is nieuw. Vergeleken zoals hierboven (setpointstap van 0,6 K, zonder ruis; klepruis met seed 7):
+
+| afstemming | Kp [per K] | Ti | 90 % van −0,6 K | 90 % van +0,6 K | doorschot | klepruis (σ) |
+|---|---|---|---|---|---|---|
+| model 1 | 0,0267 | 1200 s | niet in 30 min | niet in 30 min | - | 0,59 procentpunt |
+| λ = θ = 28 s | 0,125 | 93 s | 102 s | 142 s | 336 % / 37 % | 5,59 procentpunt |
+| **λ = τ = 93 s** | **0,0578** | **93 s** | **143 s** | **227 s** | **47 % / 1 %** | **1,17 procentpunt** |
+| λ = 3τ = 279 s | 0,0228 | 93 s | 672 s | 1480 s | 0 % | 0,56 procentpunt |
+
 **Wat de afstemming verandert, met de TIC in AUTO** (de kring begint in HAND, zoals model 1, en gaat na tien minuten in AUTO;
 de trip tien minuten later; de FIC in CAS, zonder ruis, rekenstap 1 s; "in plaats van" is met de afstemming van model 1):
 - *een voedingstrip:* de TIC knijpt E-03 af, de laag van K-02 komt na 1095 s in plaats van 370 s. Na 877 s staat de bodem op
@@ -7252,9 +7508,18 @@ hoogste setpoint in de uitleg. In HAND volgt het setpoint de meting tot 249,3 °
   | Grens | Regel | Temperatuur van de bodem | Bodemdruk | Topdruk |
   |---|---|---|---|---|
   | het ontwerppunt | — | 250,08 °C | 39,51 mbar | 20,00 mbar |
-  | hoogste setpoint PIC | SP_max = p_alarm − 3σ, σ = 0,1 mbar (`MEETRUIS.p_top`, `ruis.js`; de factor 3 is `MARGE_PLAFOND_SIGMA`, 26.33) | — | — | **23,50 mbar** |
+  | hoogste setpoint PIC | SP_max = p_alarm − (3σ + d_regeling), σ = 0,1 mbar (`MEETRUIS.p_top`, `ruis.js`; de factor 3 is `MARGE_PLAFOND_SIGMA`, 26.33); d_regeling = 0,1 mbar, gemeten (hieronder) | — | — | **23,40 mbar**; de regelaar neemt aan tot 23,39 mbar (naar beneden afgerond op 0,01 mbar, de resolutie op het scherm) |
   | alarm PAH | de bodem halverwege: (250,08 + 255) / 2 = 252,54 °C | 252,54 °C | 43,31 mbar | **23,80 mbar** |
   | trip PAHH | de bodem op het plafond, ten hoogste de bovenkant van het meetbereik (60 mbar) | 255 °C | 47,43 mbar | **27,93 mbar** |
+
+  **De afwijking van de regeling, gemeten** (besluit van de gebruiker, 30 november 2026; `AFWIJKING_REGELING_DRUK_PA` in `vacuumklep.js`):
+  de marge tussen het hoogste setpoint en het alarm dekt de meetruis plus de afwijking van de regeling, en die afwijking wordt gemeten,
+  niet aangenomen. De PIC in AUTO op 23,40 mbar, meetruis en verstoring aan, een uur inregelen en een uur meten, zaad 1, 2 en 3: de
+  procesdruk komt tot 0,048 mbar boven het setpoint (de regelaar regelt op de meetruis mee), zonder meetruis 0. Naar boven afgerond op
+  een standaardafwijking: 0,1 mbar. Met 3σ alleen (23,50 mbar) ging de PAH in dat uur in elk zaad twee keer kort aan, omdat de meetruis
+  in het model op 3σ is afgekapt (`AFKAPPEN_SIGMA`); op 23,40 mbar nul keer (hoogste PV 23,73 mbar). Groep 282 meet het opnieuw. De
+  temperatuurregelaars houden 3σ: in het ontwerppunt houdt het olieplafond hun temperatuur onder het hoogste setpoint, en dezelfde meting
+  is voor hen nodig zodra zij het hoogste setpoint kunnen halen.
   | reset PAHH | onder de alarmgrens, met een goede meting; daarna de operator | — | — | onder 23,80 mbar |
 
   Langs twee andere wegen nagerekend: met bisectie op het bubbelpunt in plaats van de bubbeldruk, en in het
@@ -7324,8 +7589,9 @@ motorbeveiliging ter plaatse hersteld, dan start de pomp niet vanzelf: de opdrac
 - **Wat het model niet kent.** Waarom de beveiliging aanspreekt (overbelasting, een as die zwaar loopt, een fase die wegvalt), de
   stroom van de motor, en de looptijdbewaking (de besturing ziet dat een pomp niet draait terwijl zij aan moet staan). De melding is
   een toestand van het veld, gezet door de laag van de instructeur in een scenario (26.39).
-- **Geldigheid.** Een keuze van deze installatie, voor P-01: alleen die pomp heeft de regel nodig in scenario 1. De andere pompen
-  krijgen haar als een scenario hen nodig heeft. Geen publicatie: een regel van deze installatie.
+- **Geldigheid.** Een ontwerpkeuze van dit model, bij P-01 tot en met P-04: P-01 heeft de regel nodig in scenario 1, en sinds versie
+  1.0 kan de instructeur een motorstoring van P-02, P-03 en P-04 inbrengen (26.39). Op de faceplate, in de balk en naast het symbool op
+  het beeld staat bij alle vier STORING. Geen publicatie: een ontwerpkeuze van dit model.
 - **Waar het staat.** `pompOpdracht({ ..., motorStoring })` en `WET_MOTORSTORING` in `physics/beveiliging.js`; de storing van de
   actuator (`STORINGEN_POMP`) in `bediening/veld/pomp.js`; de melding in `bediening/veld/veld.js`; de bedrading in
   `bediening/regeling/regeling.js`; de reden op de faceplate in `bediening/os/pompfaceplate.js`.
@@ -7349,8 +7615,9 @@ zonder eenheid.
   met een meetruis van 1 procentpunt in de bodems (`ruis.js`) is 2 % kleiner dan drie keer de ruis, en dan zou de ondergrens van
   3σ het alarm al bepalen.
 - **De getallen.**
-  - Topdruk: meetbereik 0 tot 60 mbar, f · bereik = 1,2 mbar; x_alarm − SP_max = 23,8 − 23,5 = 0,3 mbar; 3σ = 3 · 0,1 = 0,3 mbar.
-    Dus **d = 0,3 mbar**: het alarm gaat aan boven 23,8 mbar en uit onder 23,5 mbar, het hoogste setpoint van de drukregelaar (26.36).
+  - Topdruk: meetbereik 0 tot 60 mbar, f · bereik = 1,2 mbar; x_alarm − SP_max = 23,8 − 23,4 = 0,4 mbar; 3σ = 3 · 0,1 = 0,3 mbar.
+    Dus **d = 0,4 mbar**: het alarm gaat aan boven 23,8 mbar en uit onder 23,4 mbar, het hoogste setpoint van de drukregelaar (26.36).
+    Tot 30 november 2026 was SP_max 23,5 mbar en d 0,3 mbar.
   - K-01 en K-02: f · bereik = 5 procentpunt; x_alarm − SP_max = 80 − 65 = 15 en 80 − 70 = 10 procentpunt; 3σ = 3 procentpunt. Dus
     **d = 5 procentpunt**: aan bij 80 %, uit onder 75 %.
   - V-02: 70 − 55 = 15 procentpunt; 3σ = 1,5 procentpunt; **d = 5 procentpunt**: aan bij 70 %, uit onder 65 %.
@@ -7434,8 +7701,246 @@ van de uitlegmodule.
   - De oorzaak van een niveautrip in "Wat er gebeurde" volgt de niveaukring vlak voor de trip: AUTO met de afvoer zoals de regelaar
     haar had, of HAND met de klepstand die de cursist koos, of die de besturing zette (`BIJ_TRIP` in `tijdlijn.js`). Zo ook in
     scenario 2.
+- **Scenario 4, een meting die wegdrijft (ronde 4).** De niveaumeting LT van V-02 verloopt: een parameter
+  (`INS.K02.V02.LT.DRIFT`, 26.40), die vanaf een moment tussen 3 en 10 min elke minuut 0,5 procentpunt te weinig aanwijst, tot
+  50 procentpunt. De beveiligingen van V-02 houden hun eigen opnemers (26.5). Geen aanwijzing (taakklasse 3).
+  Aannames van het model: de buitendienst "een meting controleren" kijkt de meting na 10 tot 20 min na de vraag na (een eigen trekking
+  van het zaad), ook als de LIC in AUTO staat, en stelt haar in een stap opnieuw op nul; een andere opdracht meldt na
+  15 min dat er niets is gevonden.
+  - De wet in de nabespreking: behoud van massa over V-02, een afgeleide methode (`WET_BALANS_V02`, 26.29, 7.1 en 16.1); behoud van
+    massa zelf is een natuurwet. De LIC houdt de foute meting op haar setpoint, en het echte niveau stijgt even snel als de meting
+    wegdrijft: dM/dt = 0,005 × 3507 kg × 60 min/h = 1052 kg/h; het hoog-alarm (70 %) na 40,0 min en de hoog-hoog (90 %) na 80,0 min.
+    Gemeten zonder meetruis: 39,7 en 80,0 min, daarna de hoog-hoog van K-02 na 84,7 en de laag van K-02 na 97,2 min; met meetruis
+    (drie zaden) 1 tot 4 min eerder. De balans met de gemeten stromen bij het hoog-alarm: 9600 kg/h erin, 3870 kg/h destillaat en
+    4639 kg/h bodem eruit, 1092 kg/h bleef in V-02.
+  - Daarnaast in de nabespreking: de eigen meting (`WET_EIGEN_METING`), de drift (`WET_MEETDRIFT`, met de definitie
+    `WET_INSTRUMENTDRIFT`, 26.40) en de PI-regelaar die regelt wat zij meet (de regelaar van de uitlegmodule, 16.5). LT en de eigen
+    opnemer lopen zonder meetruis na 10,0 min meer dan 5 procentpunt uiteen (met meetruis, een minuut aaneen, na 11,9 tot 12,2 min).
+  - Gemeten ingrepen. De LIC in HAND en de buitendienst bij het hoog-alarm: stabiel na 92 min, zonder trip. Alleen de buitendienst, de
+    LIC in AUTO: de sprong in de meting gaat naar de klep, en het hoog-alarm van K-02 komt 2,7 min na het herstel. Het setpoint naar
+    40 %: het alarm gaat weg en komt na 21,7 min terug, de hoog-hoog van V-02 19,8 min later dan zonder ingreep. LV in HAND dicht: in
+    CAS gaat de reflux mee dicht, en K-02 tript 1,4 min later op laag niveau. De reset van de hoog-hoog van V-02 terwijl het vat vol
+    staat: geweigerd (resetgrens 65 %). Een andere opdracht aan de buitendienst: na 15 min niets gevonden, en dezelfde trips. LV in
+    HAND verder open: het alarm gaat weg, zonder trip, maar zonder nakijken blijft de drift tot het eind.
+- **Scenario 5, een dip die er niet was (ronde 5b).** De meting van LT K-02C, de eigen opnemer van het laag-alarm, de laag en de
+  laag-laag van K-02, zakt op een moment tussen 3 en 10 min in een seconde 42 procentpunt weg en is na 3 s terug: een parameter
+  (`INS.K02.LSLL.DIP`, 26.42). Het niveau in de bodem en LT K-02, de meting van de niveaukring, veranderen niet. Snelheid 1× bij de start
+ : de tijd om in te grijpen is ongeveer anderhalve minuut modeltijd. Geen aanwijzing (taakklasse 3). Aanname van het model: de
+  buitendienst "een meting controleren" meldt na 10 tot 20 min (een eigen trekking van het zaad) dat de niveaumetingen van K-02 goed
+  aanwijzen; zij herstelt niets, want de dip is dan al voorbij.
+  - Gemeten zonder meetruis (zaad 1, de dip op 413 s): de laag en de laag-laag tripten in de seconde van de dip. P-02 stopt, de LIC gaat
+    in HAND en E-03 uit, terwijl de voeding en de reflux doorlopen. Het hoog-alarm na 1,38 min, de hoog-hoog van K-02 na 1,88 min. Met
+    meetruis (drie zaden) na 1,27 tot 1,37 en 1,78 tot 1,83 min; bij een van de drie tript de laag-laag een seconde later dan de laag,
+    nog in de dip.
+  - De wet in de nabespreking: behoud van massa over de bodem van K-02, een afgeleide methode (`WET_OPHOPING_BODEM`, 26.25 en 7.1). Van
+    50,0 naar 8,0 % in 3 s is 801 kg, 961 693 kg/h; P-02 haalt met de klep helemaal open 10 463 kg/h, 92 keer minder. Het snelst mogelijke
+    zakken, zonder toevoer, met E-03 op het ontwerp (21 041 kg/h damp) en P-02 op zijn maximum: 27,5 procentpunt per minuut, 1,4
+    procentpunt in 3 s.
+  - Scan, filter en vertraging, uitgerekend op de gemeten dip: een scan van 10 s ziet de dip op 3 van de 10 momenten (26.12); een filter
+    van 20 s (26.28) komt tot 44,2 %, boven de laag van 30 %; een vertraging van 5 s tript niet, want de meting stond 3 s onder de
+    laag-laag van 10 %. De 5 s is een voorbeeld zonder bron; voor een vertraging en de procesveiligheidstijd (IEC 61511-1) is geen bron
+    ingezien. Van de laag-laag tot een lege bodem met P-02 op zijn maximum: 66 s.
+  - Met een scan van de beveiliging van 10 s valt de dip bij zaad 1 tussen de scans op 410 en 420 s: geen trip, en zonder ingreep loopt de
+    dienst door.
+  - Gemeten ingrepen. De laag-laag resetten, P-02 starten, het setpoint van de LIC terug naar 50 % en AUTO, de laag resetten, E-03 in
+    HAND op 40 % (de helft van het ontwerp) en na 10 min de TIC in AUTO: na 30, 60 en 90 s stabiel na 32,4, 41,0 en 44,5 min; vanaf 107 s
+    na de trip komt eerst de hoog-hoog van K-02. E-03 meteen op het ontwerp: ook stabiel (32,4 min). P-02 starten zonder reset:
+    geweigerd. De laag niet gereset: de hoog-hoog na 3,2 min. Het setpoint niet terug: in HAND volgde het de meting, en het niveau blijft
+    op 65,3 %. De TIC meteen in AUTO: E-03 helemaal open (ongeveer 2680 kW, tegen 1800 kW in het ontwerp), de bodem koelt af, en de laag
+    tript 7,7 min na de reset opnieuw. Een andere opdracht aan de buitendienst: na 15 min niets gevonden, en dezelfde trips.
 - **Waar het staat.** `bediening/instructeur/` (de laag), `bediening/os/scenario.js` (het venster), `bediening/os/tijdlijn.js` en
   `bediening/os/nabespreking.js`; de bedrading in `bediening/main.js`.
+
+**De storingen van de instructeur, ook buiten een scenario (ontwerpkeuzes; sinds model 2 v1.0).** De instructeur brengt een storing
+in vanuit een eigen venster. Het venster opent met de knop "Instructeursvenster openen" onder Snelheid. Het is niet afgeschermd; de
+cursist ziet alleen dat er een instructeur meekijkt. Er zijn negen soorten, elk met precies een parameter:
+
+- op elke meting (24 opnemers): **uitval**, **drift** en een **dip**;
+- op elke pomp (P-01 tot en met P-04): een **motorstoring** (26.37);
+- op elke regelklep (zeven): een klep die **vastloopt** (26.7);
+- een **luchtlek** in het vacuüm, de **voeding die wegvalt**, **overbelasting** (meer voeding dan het ontwerp) en **fouling** van
+  E-01 of E-03.
+
+Dezelfde regel als in de uitlegmodule: een storing verandert een tag van de instructeur, en de veldlaag zet die in een transmitter,
+een pomp, een klep of een instelling van het procesmodel. Alles wat de cursist ziet, volgt daaruit, uit de bestaande fysica en
+regeling. Een storing gaat weg op een van drie manieren: de buitendienst vindt haar als de cursist de goede opdracht geeft, zij gaat
+vanzelf weg na een ingestelde tijd, of alleen de instructeur haalt haar weg. Een dip gaat altijd vanzelf weg. De voeding, de
+belasting en een vervuilde wand kan de buitendienst niet verhelpen.
+
+Het venster toont per soort de wet die het gevolg uitlegt, met een getal uit de simulator. Drie voorbeelden, gemeten vanuit het
+ontwerppunt, zonder meetruis, met de TIC's in AUTO:
+
+- P-02 valt uit: de hoog-hoog van K-02 tript na 4,2 minuten;
+- het lek groeit in twee uur tot 44 kg/h: de hoog-hoog op de topdruk tript na 38,6 minuten;
+- de voeding gaat in een half uur van 10 000 naar 14 000 kg/h: E-01 komt op haar plafond, en het hoog-alarm van K-01 komt na
+  92,7 minuten.
+
+Het venster toont ook elke meting twee keer: echt, zoals het procesmodel haar aan de transmitter geeft, en gezien, zoals de besturing
+en de cursist haar zien. Daarnaast een tijdlijn van wat er gebeurde en wat de cursist deed, en een logboek dat de instructeur opslaat
+als tekstbestand.
+
+Niet in deze versie: koelwater en de uitval van een condensor. Het model rekent de topdruk zonder dampvolume, dus de hoog-hoog op de
+topdruk zou seconden na de storing trippen. Flooding ook niet: de drukval volgt de belasting niet (14.2). Geen publicatie: de soorten,
+de plekken en de hersteltijden zijn ontwerpkeuzes van dit model.
+
+### 26.40 De drift van een meting (`WET_INSTRUMENTDRIFT`, definitie; `WET_MEETDRIFT`, modelaanname)
+
+**Wat drift is: een definitie.** Het internationale woordenboek van de metrologie, het VIM: *International vocabulary of metrology -
+Basic and general concepts and associated terms (VIM)*, 3e druk, JCGM 200:2012 (de versie van 2008 met kleine verbeteringen), Joint
+Committee for Guides in Metrology, 2012; vrij te downloaden bij het BIPM. Begrip **4.21, instrumental drift** (blz. 43):
+
+> continuous or incremental change over time in indication, due to changes in metrological properties of a measuring instrument
+>
+> NOTE Instrumental drift is related neither to a change in a quantity being measured nor to a change of any recognized influence
+> quantity.
+
+De tekst is ingezien (27 november 2026), met het nummer en de bladzijde. In model 2 is dit `WET_INSTRUMENTDRIFT`, soort **definitie**:
+e(t) = y_ind(t) − y(t), en drift is een verandering van e in de tijd terwijl y gelijk blijft. De oorzaak zit in het instrument, niet in
+het proces.
+
+**Wat het instrument zelf meldt.** NAMUR-aanbeveling NE 107, *Selbstüberwachung und Diagnose von Feldgeräten* (*Self-monitoring and
+diagnostics of field devices*), **uitgave 2025-07-15**. Vastgesteld dat dit de geldende uitgave is: de lijst van geldende aanbevelingen
+van NAMUR en de vermelding bij DIN Media (status "aktuell") noemen allebei die datum; de eerdere uitgaven zijn van 2006-06-12 en
+2017-04-10. Ingezien is alleen de samenvatting van NAMUR, niet de tekst. Wat die samenvatting zegt: NE 107 legt vier statussignalen vast
+voor de zelfbewaking van een veldinstrument, *Failure* (F), *Function check* (C), *Out of specification* (S) en *Maintenance request*
+(M).
+
+- **Een afleiding, geen citaat:** wat het instrument zelf niet ziet, meldt het niet. Een transmitter die door een oorzaak buiten zijn
+  eigen diagnose verloopt, blijft "goed" melden. Daarom blijft de kwaliteit van een meting met een drift in het model `GOED`, tot zij
+  buiten haar meetbereik komt (`BUITEN_BEREIK`, zoals elke meting).
+
+**Hoe het model haar laat verlopen: een modelaanname** (`WET_MEETDRIFT`). Geen publicatie.
+
+    e(t) = r · min(e_max ; v · (t − t0))      e als fractie van het meetbereik, r = +1 (te hoog) of −1 (te laag)
+    Δy   = e · (y_boven − y_onder)            in de eenheid van de meting
+
+- **De afwijking telt bij de meting op na de ruis en voor de demping en de grenzen van het meetbereik** (`veld/transmitter.js`,
+  `zetDrift`). De ruis hoort bij het proces (een kokende bodem borrelt), de drift bij het instrument. De demping dempt haar mee; buiten
+  het bereik klemt de transmitter haar op de grens.
+- **In procentpunt van het meetbereik**, zodat hetzelfde getal voor elke meting geldt: 0,5 procentpunt is bij een niveau van 0 tot
+  100 % een halve procent, bij een temperatuur van 0 tot 400 °C 2 K (de meetbereiken: 26.15).
+- **De laag van de instructeur laat haar groeien** (`instructeur/instructeur.js`, de groei van een storing, met teken): de tag
+  `INS.<meting>.DRIFT`, met de stand `INS.<meting>.DRIFT.STORING`. De veldlaag zet de drift alleen in de transmitter van een meting
+  waarvan die tag in de database staat. Een parameter, geen symptoom (de integriteitsregel, 26.39). Een algemeen mechanisme, getoetst op
+  een niveau, een temperatuur, een druk en een debiet; alleen scenario 4 gebruikt haar.
+- **Waarom een modelaanname.** Een echte meting verloopt om een reden en zelden rechtlijnig, en meestal in weken of maanden. Het model
+  kent het mechanisme niet, alleen het gevolg. In scenario 4 gaat het veel sneller (0,5 procentpunt per minuut), zodat de cursist het binnen een dienst ziet.
+- **Een mechanisme als voorbeeld, zonder bron.** Bij een drukverschilmeting op een vat vol condenseerbare damp kan condensaat zich
+  ophopen in de droge referentieleiding; de meting wijst dan te laag aan. In een handboek op het niveau van de praktijk (Lipták,
+  *Instrument Engineers' Handbook*, deel 1) heb ik dat niet kunnen inzien, en leveranciersbronnen gebruikt deze module alleen bij de
+  voeding en bij maten van de tekening. Het staat daarom in de nabespreking als voorbeeld, met de vermelding dat er geen bron bij is.
+- **Niet gebruikt:** J. P. Bentley, *Principles of Measurement Systems* (4e druk, 2005). De tekst kon niet worden ingezien; er wordt geen
+  hoofdstuk of bladzijde uit genoemd.
+
+### 26.41 De alarmlijst: de laag-alarmen, hun dode band, de prioriteit, de toestanden en de namen (`WET_LAL_GRENS`, `WET_DOODBAND_ALARM_LAAG`, `WET_PRIORITEIT_ALARM`, regelalgoritmes)
+
+**Wat er van de normen is ingezien, en hoe.** Van geen van de normen hieronder is de inhoud ingezien; wel de inhoudsopgave, het
+voorwoord of de omslag, zoals bij elk punt staat. Een paragraafnummer staat er alleen bij als de titel is gezien.
+
+| Norm | Uitgave | Ingezien |
+|---|---|---|
+| EEMUA Publication 191, *Alarm systems - a guide to design, management and procurement* | 4e uitgave, 2024 | inhoudsopgave |
+| ANSI/ISA-18.2, *Management of Alarm Systems for the Process Industries* | 2016 | de pagina van de uitgever |
+| IEC 62682, *Management of alarm systems for the process industries* | 2e uitgave, 2022-12, "based on changes to ANSI/ISA-18.2:2016" | omslag, voorwoord en inhoudsopgave |
+| ANSI/ISA-5.1, *Instrumentation and Control Symbols and Identification* | 2024 | het persbericht van de uitgever |
+| IEC 61511-1, *Functional safety - Safety instrumented systems for the process industry sector*, deel 1 | 2e uitgave, 2016, met wijziging 1, 2017; de 1e uitgave van 2003 als identieke Indiase overname IS/IEC 61511-1:2003 | van de 2e uitgave de inhoudsopgave, van de 1e de volledige tekst |
+
+**De laag-alarmen** (`WET_LAL_GRENS`; besluit K3 van de gebruiker, 29 november 2026): K-01 op 40 %, K-02 op 35 %, V-02 op 25 %, boven de
+laag-trip eronder (de laag op E-01 en E-03, 30 %; de laag-laag van V-02, 10 %). Ontwerpkeuzes van deze installatie, geen gegevens van
+een bestaande installatie. Een alarm grijpt nergens op in; het leest de opnemer van de trip eronder, niet de meting van de regelaar.
+Een meting zonder waarde telt als alarm, zoals bij de hoog-alarmen.
+
+- **Hoeveel tijd het alarm geeft**, gemeten in het model (zonder meetruis, vanuit het ontwerppunt, de ingreep na 10 min): bij K-01 0,69
+  min van het alarm tot de laag op E-01 als voedingspomp P-03 stopt (E-01 verdampt de bodem dan leeg; de massabalans met de afvoer op
+  haar ontwerpdebiet, de hele voeding: 10 % van 864 kg bij 10 000 kg/h is 0,52 min); bij K-02 0,33 min tot de laag op E-03 als LV van V-02 helemaal
+  opengaat (de laag-laag van V-02 stopt P-04 en de reflux, en de bodem van K-02 zakt in ongeveer anderhalve minuut van 52 naar 30 %; tot v1.1.22
+  0,29 min); bij V-02 5,26 min tot de laag-laag als LV van V-02 helemaal opengaat.
+- **In scenario 1 tot en met 4** komt het laag-alarm van K-02 vóór de laag op E-03; de nabespreking noemt de tijden van de dienst zelf. Sinds v1.1.22
+  komt de laag in scenario 1, 2 en 3 alleen met meetruis (20.21); zonder zegt de nabespreking dat de trip eronder uitbleef.
+- **Buiten het setpointbereik.** Elk niveau-alarm ligt ten minste 5 procentpunt buiten het setpointbereik van zijn regelaar (26.26) en
+  tussen dat bereik en de trip (besluit van de gebruiker, 29 november 2026): een alarm dat bij een toegestaan setpoint aan staat, is een
+  staand alarm (het begrip uit EEMUA 191 en ISA-18.2; niet ingezien). Op 40 % stond het laag-alarm van K-02 op het laagste setpoint, en
+  met de meetruis 59,7 tot 60,0 van de 60 minuten aan (drie zaden); daarom 35 %. De hoog-alarmen liggen 10 tot 15 procentpunt boven het
+  bereik.
+
+**De dode band** (`WET_DOODBAND_ALARM_LAAG`): het spiegelbeeld van 26.38,
+
+    d = max( 3 · sigma ; min( f · bereik ; SP_min − x_alarm ) ),   f = 5 % van het bereik (de aanname van 26.38)
+
+Bij K-01 5 procentpunt (het alarm gaat uit vanaf 45 %, het laagste setpoint), bij K-02 5 procentpunt (uit vanaf 40 %, het laagste
+setpoint), bij V-02 5 procentpunt (uit vanaf 30 %).
+
+**De prioriteit** (`WET_PRIORITEIT_ALARM`; besluit K1). Het principe, de ernst van het gevolg en de tijd die de operator heeft, staat
+in de richtlijnen: IEC 62682:2022 heeft 9.5 *Prioritization* en 16.3.9 *Annunciated alarm priority distribution* met Table 6, een
+voorbeeld; EEMUA 191 (2024) heeft 6.1.1 *Prioritisation* en bijlage 3 met A3.1 *Potential severity of consequence*, A3.2 *Time to
+consequence*, A3.4.1 *Priority matrix evaluation*, Figure 27 *Alarm priority matrix* en Table 27 *Time to Consequence grouping* (alleen
+de titels). Een matrix met getallen heb ik in geen leesbare bron gevonden. De drie klassen van ernst en de banden van 3, 10 en 30
+minuten zijn daarom een keuze van dit model:
+
+| Tijd \ ernst | groot | middel | klein |
+|---|---|---|---|
+| korter dan 3 min | 1 | 1 | 2 |
+| 3 tot 10 min | 1 | 2 | 3 |
+| 10 tot 30 min | 2 | 3 | 3 |
+| langer dan 30 min, of geen trip | 3 | 3 | 3 |
+
+- Ernst: groot, de hele installatie staat stil; middel, een kolom of een pomp; klein, geen trip.
+- De tijd is de kortste van het alarm tot de trip die het model kent, gemeten in het model; de massabalans t = Δh · M_max / Φ rekent
+  haar na waar de oorzaak dat toelaat (`bediening/os/alarmlijst.js`, ALARMEN; groep 282 meet en rekent opnieuw).
+- Uitkomst: prioriteit 1 voor de hoog-alarmen van K-01 (0,56 min) en K-02 (0,55 min; tot v1.1.22 0,61), het drukalarm (in dezelfde scan als de
+  hoog-hoog op de topdruk) en de laag-alarmen van K-01 en K-02; prioriteit 2 voor het hoog-alarm van V-02 (4,70 min, LV van V-02 dicht
+  met de reflux op een vast debiet) en het laag-alarm van V-02, en voor de zeven alarmen van een regelaar (geen vaste tijd); prioriteit
+  3 voor de twee temperatuuralarmen (geen trip) en de motorstoring van P-01 (51,9 min tot de hoog-hoog van K-01). Een trip heeft
+  prioriteit 1.
+- **Niet gebruikt:** een verdeling van 80, 15 en 5 procent over drie prioriteiten. Die staat alleen in een samenvatting van een
+  leverancier, en zulke bronnen worden hier niet gebruikt (de werkafspraken, hoofdstuk 3). De verdeling in de norm gaat volgens de titel
+  van 16.3.9 over de geannunceerde alarmen van een installatie over een periode; hier is bijna elk alarm een voorbode van een trip.
+
+**De toestanden en het kwiteren** (definitie). IEC 62682:2022 5.3 *Alarm states* en 5.4 met A *normal*, B *unacknowledged*, C
+*acknowledged* en D *return-to-normal* (titels ingezien): normaal; actief, niet gekwiteerd; actief, gekwiteerd; teruggekeerd, niet
+gekwiteerd. Kwiteren per melding (besluit K4), geluid standaard uit (besluit K5). Dat een trip blijft staan tot de reset: IEC
+61511-1:2003 11.2.7, de veilige toestand blijft "until a reset has been initiated" (1e uitgave, tekst ingezien).
+
+**De namen** (besluit K7). Volgens ANSI/ISA-5.1-2024 is A als volgletter een alarm en S een schakelaar die een actie start; de
+lettertabel van de norm zelf is niet ingezien, alleen een openbaar leerboek op het web. Het hoog-alarm heet daarom LAH, het laag-alarm
+LAL, en de hoog-hoog op de topdruk PSHH (zij is een trip). Een Z voor een veiligheidsfunctie is in ISA-5.1 niet bevestigd, en is niet
+gebruikt. De eigen opnemers heten LT K-01B en LT K-01C, LT K-02B en LT K-02C, LT V-02B en LT V-02C, en PT vacuüm B; de letter staat aan het nummer, zoals in ISA-5.1 bij een tweede en derde transmitter op dezelfde plek. De interne sleutels van de tags
+blijven (besluit K8).
+
+**Een alarm op de opnemer van de beveiliging** (besluit K9). Het hoog-alarm en het laag-alarm lezen de opnemer van de beveiliging,
+zodat zij het echte niveau zien als de meting van de regelaar wegdrijft (scenario 4). Zo een alarm is daardoor geen aparte
+beschermingslaag: IEC 61511-1:2003 11.2.10 gaat over gedeelde apparaten (1e uitgave, tekst ingezien). Het model claimt geen
+beschermingslagen; het waarom-paneel van de niveaukringen en van de opnemers zegt dit.
+
+### 26.42 Een dip in een meting (`WET_MEETDIP`, modelaanname)
+
+**Wat het is.** De aanwijzing van een meting zakt korte tijd weg en komt dan terug, terwijl het proces gelijk blijft. Anders dan een
+drift (26.40) gaat het om seconden, niet om een verloop. Een definitie uit het VIM is er niet voor nodig: het is een afwijking van de
+aanwijzing, e(t) = y_ind(t) − y(t), zoals in 26.40, die korte tijd niet nul is.
+
+**Hoe het model haar laat verlopen: een modelaanname** (`WET_MEETDIP`). Geen publicatie.
+
+    e(t) = −d   voor t0 ≤ t < t0 + τ_dip,   anders 0      e en d als fractie van het meetbereik
+    Δy   = e · (y_boven − y_onder)                         in de eenheid van de meting
+
+- **Een rechthoek**: een vaste diepte d en een vaste duur τ_dip, dan weer nul (`dipOpTijd` in `physics/meetdip.js`). Bij een rekenstap
+  van 1 s beslaat een dip van τ_dip seconden precies τ_dip rekenstappen. Een echte dip heeft een vorm; het model kent die niet.
+- **De afwijking telt bij de meting op op dezelfde plek als een drift**: na de ruis en voor de demping en de grenzen van het meetbereik
+  (`veld/transmitter.js`, `zetDip`), met dezelfde omrekening (`driftInEenheid`, 26.40). Binnen het bereik blijft de kwaliteit
+  `GOED`: de transmitter merkt de dip niet, om dezelfde reden als bij een drift (de afleiding uit NE 107 in 26.40).
+- **De laag van de instructeur schrijft haar**: de tag `INS.<meting>.DIP`, met de stand `INS.<meting>.DIP.STORING`. De veldlaag zet de
+  dip alleen in de transmitter van een meting waarvan die tag in de database staat. Een parameter, geen symptoom (de integriteitsregel,
+  26.39). Een algemeen mechanisme, getoetst op een niveau, een temperatuur, een druk en een debiet (groep 286); alleen scenario 5 gebruikt
+  haar, op LT K-02C, de eigen opnemer van de laag en de laag-laag van K-02.
+- **Of een beveiliging de dip ziet**, hangt af van haar scan (26.12): een dip van k rekenstappen wordt gezien als er een scan in valt.
+  Bij een scan van 1 s altijd, bij een scan van 10 s en een dip van 3 s in 3 van de 10 standen van de klok (groep 286 E).
+- **Waarom een modelaanname.** Het model kent de oorzaak niet, alleen het gevolg. Een dip van 42 procentpunt in 3 s is in de bodem van
+  K-02 niet het proces: daarvoor moest er 801 kg uit, 961 693 kg/h, waar P-02 met de klep helemaal open 10 463 kg/h haalt (behoud van
+  massa; de grootste inhoud van de bodem, 1908 kg, uit het procesmodel, `M_sump_max_kg`).
+- **Oorzaken als voorbeeld, zonder bron.** Bij een drukverschilmeting op een kokende bodem onder vacuüm: een gasbel of flashing in een
+  impulsleiding, of een golf in de bodem. Een bron daarvoor heb ik niet ingezien. Een handboek op het niveau van de praktijk (Lipták,
+  *Instrument Engineers' Handbook*, deel 1) kon niet worden ingezien, en leveranciersbronnen worden voor dit punt niet gebruikt
+  (hoofdstuk 3 van de werkafspraken). Het staat daarom in de uitleg als voorbeeld, zonder bron.
 
 ## 27. Het P&ID van de uitlegmodule
 

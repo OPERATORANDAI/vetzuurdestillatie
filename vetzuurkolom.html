@@ -2832,6 +2832,65 @@ const { getal, temperatuur, sluitingInWoorden, vulIn } = __vraag('src/physics/op
  * ==================================================================== */
 
 /**
+ * DE NAMENTABEL VAN BEIDE MODULES (ISA-5.1; besluit K7 en K8 van de gebruiker, 29 november 2026, en zijn voorwaarde bij K8): de letters
+ * van een functie zoals het scherm ze toont, waar die anders zijn dan de interne sleutel. De interne sleutels van de tags blijven (K01.LSH,
+ * VAC.PAHH): zij staan op honderden plekken in de bron en de controles, en de cursist ziet ze niet. Wat hij ziet, komt uit deze tabel:
+ *   - LSH is een hoog-alarm, geen schakelaar die ingrijpt: in ISA-5.1 een A, dus LAH;
+ *   - PAHH is een trip: in ISA-5.1 een S, dus PSHH.
+ * Model 1 toont er de letters op het P&ID mee (ui/pid.js), model 2 de tagnamen in de alarmlijst (bediening/os/alarmlijst.js). Groep 178 B
+ * toetst dat elke cirkel op het P&ID via deze tabel bij een tag van model 2 hoort, en dat elke sleutel hier in model 2 bestaat; groep 284
+ * dat de teksten van model 2 dezelfde namen gebruiken. Geen rekenwerk: een tabel van namen.
+ */
+const LETTERS_OP_SCHERM = Object.freeze({ LSH: 'LAH', PAHH: 'PSHH' });
+
+/**
+ * DE VERGRENDELINGEN VAN BEIDE MODULES: per vergrendeling (het nummer op het P&ID) de trips die haar uitvoeren, in de volgorde van de
+ * kolommen van de oorzaak-gevolgtabel. Model 1 tekent er de oorzaak-gevolgtabel en de ruiten op het P&ID mee (content/pid.js), model 2 de
+ * ruiten bij de functies van een opnemer op het procesbeeld (besluit van de gebruiker, 1 december 2026). Wat een vergrendeling doet, staat in
+ * content/pid.js (de tekst) en in de regeling van model 2 (het gedrag); groep 178 legt de tabel naast de regeling. Geen rekenwerk.
+ */
+const VERGRENDELING_TRIPS = Object.freeze({
+  I1: Object.freeze(['K01.LSHH', 'K02.LSHH']),
+  I2: Object.freeze(['K01.LSLL']),
+  I3: Object.freeze(['K01.LSL', 'K01.LSHH', 'K02.LSHH', 'VAC.PAHH']),
+  I4: Object.freeze(['K02.LSLL']),
+  I5: Object.freeze(['K02.LSL', 'K02.LSHH', 'K02.V02.LSHH', 'VAC.PAHH']),
+  I6: Object.freeze(['K02.LSHH']),
+  I7: Object.freeze(['K02.V02.LSLL']),
+});
+
+/**
+ * De vergrendelingen die een trip uitvoert, in hun volgorde.
+ *
+ * @param {string} trip de tag van de trip, zonder eigenschap (K01.LSHH)
+ * @returns {string[]} de nummers (I1, I3)
+ */
+function vergrendelingenVan(trip) {
+  return Object.keys(VERGRENDELING_TRIPS).filter((id) => VERGRENDELING_TRIPS[id].includes(trip));
+}
+
+/**
+ * De letters van een functie op het scherm.
+ *
+ * @param {string} functie de letters in de interne sleutel (LSH, LIC, PAHH)
+ * @returns {string} de letters op het scherm (LAH, LIC, PSHH)
+ */
+function lettersOpScherm(functie) {
+  return Object.prototype.hasOwnProperty.call(LETTERS_OP_SCHERM, functie) ? LETTERS_OP_SCHERM[functie] : functie;
+}
+
+/**
+ * Een tag zoals het scherm hem toont: de plek en de letters van de functie uit de namentabel (K01.LSH wordt K01.LAH).
+ *
+ * @param {string} tag de interne tag, plek en functie gescheiden door punten
+ * @returns {string} de tag op het scherm
+ */
+function tagOpScherm(tag) {
+  const delen = String(tag).split('.');
+  return [...delen.slice(0, -1), lettersOpScherm(delen[delen.length - 1])].join('.');
+}
+
+/**
  * De apparaatnummers van de installatie.
  *
  * Generiek, zoals CLAUDE.md hoofdstuk 3 voorschrijft. Met twee kolommen
@@ -2909,7 +2968,8 @@ const KOLOMMEN = {
     bodem: 'pitch - een residu, geen product',
     bodemIsProduct: false,
 
-    // TODO: bron - ontwerpkeuzes, geen apparaatgegevens
+    // ONTWERPKEUZE, geen apparaatgegevens: de bodemafname, de trappen, de topdruk en de voedingsplaats van K-01.
+    // Oordeel: GEEN_BRON_MOGELIJK, BRONNEN.md 24.1, `M3_ONTWERPKEUZES_K01`.
     ontwerpkeuzes: {
       B_procent: 4,
       N: 6,
@@ -3893,7 +3953,7 @@ const BEKENDE_AFWIJKINGEN = [
   PITCH_MAG_K02_NIET_IN,
 ];
 
-  return { APPARATEN, DEELAPPARATEN, KOLOMMEN, ONTWERPKEUZES_GEOMETRIE, kolomdiameter, sumpUitMeetkunde, kolom, bedrijfspuntK01, bedrijfspuntK02, installatie, VERBLIJFTIJD_REFLUXVAT_K02_S, inhoudRefluxvatK02_kg, dynamischVerschil, afbraakPerKolom, TWEE_KOLOMMEN_TWEE_VERHALEN, AFBRAAK_ZIT_IN_DE_KOUDSTE_KOLOM, PITCH_MAG_K02_NIET_IN, BEKENDE_AFWIJKINGEN };
+  return { LETTERS_OP_SCHERM, VERGRENDELING_TRIPS, vergrendelingenVan, lettersOpScherm, tagOpScherm, APPARATEN, DEELAPPARATEN, KOLOMMEN, ONTWERPKEUZES_GEOMETRIE, kolomdiameter, sumpUitMeetkunde, kolom, bedrijfspuntK01, bedrijfspuntK02, installatie, VERBLIJFTIJD_REFLUXVAT_K02_S, inhoudRefluxvatK02_kg, dynamischVerschil, afbraakPerKolom, TWEE_KOLOMMEN_TWEE_VERHALEN, AFBRAAK_ZIT_IN_DE_KOUDSTE_KOLOM, PITCH_MAG_K02_NIET_IN, BEKENDE_AFWIJKINGEN };
 });
 
 __module('src/physics/units.js', function (__vraag) {
@@ -10921,7 +10981,8 @@ const CORRELATIE_FLOODING = {
   ].join(' '),
 
   geldigheidsbereik: {
-    // TODO: bron - de F_max-waarden zijn ronde praktijkwaarden per soort intern
+    // MODELAANNAME, geen meetwaarde: de F_max-waarden zijn ronde praktijkwaarden per soort intern.
+    // Oordeel: GEEN_BRON, BRONNEN.md 24.1, `M4_FMAX_PER_INTERN`.
     herkomst: 'ronde praktijkwaarden per soort intern; per pakkingtype en stofsysteem verschillend',
     opmerking: [
       'Een ontwerp gaat niet tot het floodingpunt maar op een fractie daarvan, gebruikelijk 70',
@@ -13893,8 +13954,9 @@ const EA_VUISTREGEL = {
     + 'bereik voor vetzuurreacties (31 tot 127 kJ/mol) en is afgeleid bij een temperatuurpaar uit oude '
     + 'stofdata; daarom rekent dit model er niet mee (bronnenlijst §15.2).',
 
-  // TODO: bron - de vuistregel 'factor 2 per 8 K' is niet herleid tot een publicatie met
-  // geldigheidsbereik; hij is hier het VERTREKPUNT, niet het resultaat
+  // MODELAANNAME, geen meetwaarde: de vuistregel 'factor 2 per 8 K' is niet herleid tot een publicatie met
+  // geldigheidsbereik; hij is hier het VERTREKPUNT, niet het resultaat, en het model rekent er niet mee.
+  // Oordeel: GEEN_BRON, BRONNEN.md 24.1, `M1_VUISTREGEL_AFBRAAK`.
   vuistregel: {
     verdubbelingsstap_K: 8,
     factor: 2,
@@ -15800,9 +15862,10 @@ const CORRELATIES = [CORRELATIE_REGELAAR];
  * @type {Object<string, object>}
  */
 const CONFIGURATIES = {
-  // TODO: bron - de inhouden van de grote sump en de dunne film zijn ronde ontwerpwaarden ter
+  // MODELAANNAME, geen apparaatgegeven: de inhouden van de grote sump en de dunne film zijn ronde ontwerpwaarden ter
   // illustratie, geen apparaatgegevens van een bestaande kolom. De vallende film is de bodem van
   // K-01 en komt uit de meetkunde (BRONNEN.md 20.13).
+  // Oordeel: GEEN_BRON_MOGELIJK, BRONNEN.md 24.1, `M2_INHOUD_SUMP_EN_FILM`.
   GROTE_SUMP: {
     id: 'GROTE_SUMP',
     naam: 'Kolom met een ruime bodemsump',
@@ -18228,7 +18291,8 @@ const MEESLEEP_TEGENOVER_STOLLEN = {
    * daar lopen de beschikbare bronnen een factor duizend uiteen.
    */
   meesleeptabel: {
-    // TODO: bron - dit is de zwakst onderbouwde tabel van de hele module.
+    // MODELAANNAME, geen meetwaarde: dit is de zwakst onderbouwde tabel van de hele module.
+    // Oordeel: DEELS_GESLOTEN, BRONNEN.md 24.1, `M7_MEESLEEPTABEL`.
     onzekerheid: {
       kern: [
         'De dampspanning van C16:0 is gemeten van 483 tot 533 K (210 tot 260 °C). De',
@@ -18759,8 +18823,9 @@ const CORRELATIE_PROFIELVERTRAGING = {
   ].join(' '),
 
   geldigheidsbereik: {
-    // TODO: bron - tau_ontwerp is een ronde aanname bij ontwerpbelasting, geen meetwaarde; zie
-    // BEVINDINGEN.md, "Naar v1.2", punt 31 (Skogestad 1997, vgl. 56)
+    // MODELAANNAME, geen meetwaarde: tau_ontwerp is een ronde aanname bij ontwerpbelasting; af te leiden met
+    // Skogestad (1997), vgl. 56: BEVINDINGEN.md, "Naar v1.2", punt 31.
+    // Oordeel: GEEN_BRON_MOGELIJK, BRONNEN.md 24.1, `M5_TAU_PROFIEL`.
     herkomst: 'ronde aanname bij ontwerpbelasting; niet ontleend aan een responsiemeting',
     toepassing: 'belastingen van ongeveer 40 tot 110 procent van het ontwerp',
     opmerking: [
@@ -18893,20 +18958,21 @@ const NIVEAU_LOOPT_DOOR_BOVEN_HONDERD = {
 };
 
 /**
- * De samenstelling van K-02 heeft in dit model geen eigen traagheid.
+ * De samenstelling van de top van K-02 heeft in dit model geen eigen traagheid; de bodem sinds v1.1.22 wel (BRONNEN.md 20.21; besluit
+ * K5 van de gebruiker, 3 december 2026).
  * @type {object}
  */
 const SAMENSTELLING_REAGEERT_DIRECT = {
   id: 'SAMENSTELLING_REAGEERT_DIRECT',
-  titel: 'De samenstelling van K-02 reageert in dit model direct',
+  titel: 'De samenstelling van de top van K-02 reageert in dit model direct',
   soort: 'vereenvoudiging',
   componenten: ['C16_0', 'C18_2'],
   wetten: ['WET_MASSABEHOUD', 'WET_FENSKE', 'WET_UNDERWOOD'],
   wet: 'WET_MASSABEHOUD per component legt vast wat er uitkomt; hoe snel het er staat, zit er niet in',
 
   // De ene zin die bij de temperatuurkring van K-02 op het scherm staat.
-  opHetScherm: 'in dit model reageert de samenstelling in een overgang direct. De temperatuurkring '
-    + 'lijkt daardoor sneller te regelen dan in een echte kolom.',
+  // Sinds v1.1.22 smaller: alleen de top (besluit K5 van de gebruiker, 3 december 2026).
+  opHetScherm: 'de samenstelling van de top reageert in dit model direct; de bodem heeft haar voorraad.',
 
   uitleg: [
     'Sinds v1.1.0 volgt de samenstelling van de twee producten van K-02 uit twee dingen: de',
@@ -18917,26 +18983,25 @@ const SAMENSTELLING_REAGEERT_DIRECT = {
     'lang het duurt voor ze er staan. In een echte kolom zit er vloeistof op de pakking, in de',
     'bodem en in het refluxvat, en al die vloeistof moet van samenstelling veranderen voordat',
     'het product verandert. Dat kost minuten tot uren.',
-    'Dit model weet van de bodem en van het refluxvat de massa en niet de samenstelling. Zodra de',
-    'pompen anders trekken, staat de nieuwe samenstelling er dus meteen, en de bodemtemperatuur',
-    'met haar. Alleen de gemelde laboratoriumwaarde loopt met een vertraging achter.',
+    'Sinds v1.1.22 heeft de bodem een eigen samenstelling: zij is een goed gemengd vat, en ververst',
+    'met de afvoer en de damp in minuten (bronnenlijst §20.21). Van het refluxvat en de pakking weet',
+    'het model de massa en niet de samenstelling. Zodra de pompen anders trekken, staat de nieuwe',
+    'samenstelling van de top er dus meteen, en de toptemperatuur met haar. Alleen de gemelde',
+    'laboratoriumwaarde loopt met een vertraging achter.',
   ].join(' '),
 
   waarHetKnelt: [
-    'Bij de temperatuurkring van K-02. Een regelaar is zo snel als zijn proces hem toelaat, en dit',
-    'proces antwoordt hier zonder de traagheid van de kolominhoud. De kring lijkt daardoor',
-    'sneller en rustiger te regelen dan in een echte kolom. Wie de afstelling van dit paneel',
-    'meeneemt naar een installatie, komt bedrogen uit.',
-    'En in een overgang sluit de balans per component niet exact: zolang de bodem of het vat vult',
-    'of leegloopt, gaat er meer of minder uit dan erin komt, en het model kent de samenstelling',
-    'van die voorraad niet. In elk stationair punt sluit zij wel.',
+    'Bij de toptemperatuur en het topproduct van K-02: zij antwoorden zonder de traagheid van het',
+    'refluxvat en de pakking. En in een overgang sluit de balans per component over heel K-02 niet',
+    'exact: zolang het refluxvat vult of leegloopt, gaat er meer of minder uit dan erin komt, en het',
+    'model kent de samenstelling van die voorraad niet. In elk stationair punt sluit zij wel.',
   ].join(' '),
 
   moduleLater: 10,
   moduleLaterToelichting: [
-    'Een voorraad met een eigen samenstelling in de bodem en in het refluxvat - een',
-    'componentophoping per vat, zoals K-01 die voor pitch heeft - zou deze vereenvoudiging',
-    'opheffen. Dat is nieuwe functionaliteit en geen reparatie.',
+    'Een voorraad met een eigen samenstelling in het refluxvat en op de pakking - zoals de bodem',
+    'die sinds v1.1.22 heeft, en K-01 voor pitch - zou deze vereenvoudiging opheffen. Dat is nieuwe',
+    'functionaliteit en geen reparatie.',
   ].join(' '),
 
   bron: 'BRONNEN.md, hoofdstuk 20.18',
@@ -18965,8 +19030,9 @@ const MODELAANNAMEN = {
   // zou de duty bij ontwerp precies het maximum zijn en had de operator geen enkele ruimte. Een
   // marge heeft geen literatuurbron en krijgt er ook geen; zie BRONNEN.md 20.2.
   overcapaciteit_reboiler: 1.25,
-  // TODO: bron - ronde aanname. Af te leiden met Skogestad (1997), vgl. (56), met de holdup van het
-  // bed als aanname: BEVINDINGEN.md, "Naar v1.2", punt 31 (eerste schatting voor K-02 ongeveer 2 uur).
+  // MODELAANNAME, geen meetwaarde: een ronde aanname. Af te leiden met Skogestad (1997), vgl. (56), met de holdup
+  // van het bed als aanname: BEVINDINGEN.md, "Naar v1.2", punt 31 (eerste schatting voor K-02 ongeveer 2 uur).
+  // Oordeel: GEEN_BRON_MOGELIJK, BRONNEN.md 24.1, `M5_TAU_PROFIEL`.
   tau_profiel_ontwerp_min: 25,
   // De vloeistofdiepte en de ontwerp-F-factor staan NIET hier maar in
   // ONTWERPKEUZES_GEOMETRIE in installatie.js, samen met de meetkunde die
@@ -19042,7 +19108,8 @@ const MODELAANNAMEN = {
   // Het lek waarop het vacuumsysteem gedimensioneerd is: het NORMALE
   // niveau uit module 7, zodat de simulatie geen eigen getal verzint.
   lek_ontwerp_kgh: LEKNIVEAUS.NORMAAL.lek_kgh,
-  // TODO: bron - condensoruitlaat; zelfde waarde als het rekenvoorbeeld van module 7
+  // ONTWERPKEUZE, geen meetwaarde: de condensoruitlaat, tussen het stolpunt en het productverlies; zelfde waarde
+  // als het rekenvoorbeeld van module 7. Oordeel: GEEN_BRON_MOGELIJK, BRONNEN.md 24.1, `M6_CONDENSORUITLAAT`.
   T_condensoruit_C: 100,
   // De capaciteit van het vacuumsysteem met de zuigklep helemaal open, als deel
   // van de ontwerpcapaciteit: 150 procent. Bron: J. Lines, "Operating vacuum
@@ -20329,9 +20396,10 @@ function productverdeling(D_kgh, B_kgh, verdeling_ontwerp) {
  * opgelegd.
  *
  * LET OP WAT DIT NIET KAN. De uitkomst is een stationaire toestand. Het
- * model weet van de bodem en het refluxvat de massa en niet de samenstelling,
- * dus reageert de samenstelling in een overgang direct. Zie
- * SAMENSTELLING_REAGEERT_DIRECT.
+ * model weet van het refluxvat de massa en niet de samenstelling, dus reageert
+ * de samenstelling van de top in een overgang direct. Zie
+ * SAMENSTELLING_REAGEERT_DIRECT. De bodem heeft sinds v1.1.22 een eigen
+ * samenstelling, die naar deze uitkomst toe loopt (mengBodem, BRONNEN.md 20.21).
  *
  * Geldigheid: ideaal mengsel, constante molaire overloop, verzadigde
  * vloeistofvoeding (q = 1); een verdeling strikt tussen 0 en 1.
@@ -20754,8 +20822,18 @@ function algebraischK02(t, p_top_mbar, uitK01) {
       N_min_start: k.scheiding ? k.scheiding.uitkomst.N_min : undefined,
     });
 
+  // DE BODEM ALS GOED GEMENGD VAT (v1.1.22; WET_BODEM_GEMENGD, BRONNEN.md 20.21). De scheiding hierboven is de snede die het bed bij
+  // deze reflux en deze verdeling STATIONAIR levert: x_in. De bodem die er staat, x_bodem, is een eigen toestand (k.x_B) en loopt
+  // daar met tau_i = M / (B + K_i V) naartoe (mengBodem, in stapK02). Tot v1.1.22 stond de bodem in elke stap op x_in; na een trip,
+  // met D en B allebei bijna nul, sprong zij dan met de verdeling mee tussen het ontwerp en de rand (BEVINDINGEN.md, "Model 2, de
+  // alarmlijst", punt 1). Een toestand zonder bodem (de begintoestand, of een van voor v1.1.22) begint op x_in.
+  // De bodemtemperatuur, de damp en het C18-rijke product lezen de bodem die er staat; de bodemstroom die bij de scheiding hoort
+  // (B_stationair_kgh) blijft uit de stationaire snede.
+  const x_in = sch.producten.x_B;
+  const x_bodem = Array.isArray(k.x_B) && k.x_B.length === x_in.length ? k.x_B : x_in;
+
   // Het drukprofiel over het bed van K-02 en de bodemtemperatuur.
-  const profiel = drukprofiel(k.vast.componenten, sch.producten.x_B, {
+  const profiel = drukprofiel(k.vast.componenten, x_bodem, {
     N: k.vast.N, p_top_mbar,
   });
 
@@ -20770,7 +20848,7 @@ function algebraischK02(t, p_top_mbar, uitK01) {
   // En weer: de dampeigenschappen horen bij de DAMP. Zie
   // DAMPEIGENSCHAP_UIT_DAMPSAMENSTELLING.
   const y_damp = dampSamenstelling(
-    k.vast.componenten, sch.producten.x_B, profiel.T_bodem_K,
+    k.vast.componenten, x_bodem, profiel.T_bodem_K,
   ).y;
   const dHvap = verdampingswarmteMengsel(k.vast.componenten, y_damp, profiel.T_bodem_K);
   const M_damp_kgmol = y_damp.reduce(
@@ -20814,11 +20892,13 @@ function algebraischK02(t, p_top_mbar, uitK01) {
     R_min_ontwerp: k.vast.R_min_ontwerp ?? null,
     isRefluxOnderOntwerpminimum: Number.isFinite(k.vast.R_min_ontwerp) && R < k.vast.R_min_ontwerp,
     N_min: sch.N_min,
-    x_B: sch.producten.x_B,
+    // De bodem die er staat, en wat het bed bij deze reflux en verdeling stationair levert (v1.1.22).
+    x_B: x_bodem,
+    x_B_in: x_in,
     x_D: sch.producten.x_D,
     // De twee zuiverheden waar het om gaat: hoeveel lichte sleutel zit er
     // in het zware product, en hoeveel zware in het lichte.
-    x_LK_in_B: sch.producten.x_B[k.vast.iLK],
+    x_LK_in_B: x_bodem[k.vast.iLK],
     x_HK_in_D: sch.producten.x_D[k.vast.iHK],
     B_stationair_kgh,
     T_bodem_C: profiel.T_bodem_C,
@@ -20902,6 +20982,57 @@ function afgeleidenK02(t, a, B_kgh, D_kgh, V_kgh) {
 }
 
 /**
+ * De samenstelling van de bodem van K-02 na een tijdstap: de bodem als goed
+ * gemengd vat (v1.1.22; WET_BODEM_GEMENGD, BRONNEN.md 20.21).
+ *
+ * Afgeleide methode: behoud van massa per component (een natuurwet), met twee
+ * aannames: de bodem is goed gemengd, en de damp uit E-03 staat in evenwicht
+ * met de bodem. De componentbalans over de bodem (Skogestad 1997, vgl. (38)):
+ *
+ *   M · dx_i/dt = L · (x_L,i - x_i) - V · (y_i - x_i)
+ *
+ * Het model kent x_L niet, wel x_in: de snede die het bed bij deze reflux en
+ * deze verdeling stationair levert (scheidingUitReflux). Stationair is
+ * L · x_L = V · y(x_in) + B · x_in. Met y_i ≈ K_i · x_i (K_i = y_i / x_i in de
+ * bodem nu) volgt
+ *
+ *   dx_i/dt = (x_in,i - x_i) · (B + K_i · V) / M,   tau_i = M / (B + K_i · V)
+ *
+ * Per stap exact opgelost bij vaste x_in, B, V, K en M (M het gemiddelde over
+ * de stap), en daarna genormeerd op een som van 1:
+ *
+ *   x_i(t + dt) = x_in,i + (x_i - x_in,i) · exp(-dt · (B + K_i · V) / M)
+ *
+ * Stabiel bij elke stap: de factor ligt tussen 0 en 1, dus komt de bodem nooit
+ * voorbij x_in. Bij B = V = 0 (afvoer dicht, E-03 uit) is de factor precies 1:
+ * een bodem zonder afvoer en zonder damp verandert niet van samenstelling.
+ * Kookt E-03 door met de afvoer dicht, dan dampt de bodem haar lichte deel af.
+ *
+ * Eenheden: B en V in kg/h (intern gedeeld door 3600), M in kg, dt in s,
+ * fracties dimensieloos. Geldig voor een bodem met inhoud (M wordt op 1 kg
+ * begrensd, zoals de toestand) en voor x_in en x met dezelfde componenten.
+ *
+ * @param {number[]} x de samenstelling van de bodem nu [-]
+ * @param {number[]} x_in wat het bed stationair levert [-]
+ * @param {{B_kgh: number, V_kgh: number, y_damp: number[], M_kg: number}} stromen de bodemstroom [kg/h], de damp uit E-03 [kg/h], de
+ *   samenstelling van die damp [-] en de inhoud van de bodem [kg]
+ * @param {number} dt_s de tijdstap [s]
+ * @returns {number[]} de samenstelling na de stap, genormeerd [-]
+ */
+function mengBodem(x, x_in, stromen, dt_s) {
+  const B = Math.max(stromen.B_kgh, 0) / 3600;
+  const V = Math.max(stromen.V_kgh, 0) / 3600;
+  const M = Math.max(stromen.M_kg, 1);
+  const y = x_in.map((xi, i) => {
+    const K = x[i] > 1e-12 ? stromen.y_damp[i] / x[i] : 0;
+    const f = Math.exp(-(B + K * V) * dt_s / M);
+    return xi + (x[i] - xi) * f;
+  });
+  const som = y.reduce((s, v) => s + v, 0);
+  return y.map((v) => v / som);
+}
+
+/**
  * Zet K-02 een tijdstap verder.
  *
  * @param {object} t de toestand
@@ -20968,6 +21099,10 @@ function stapK02(t, alg, dt_s) {
       pitch_uit_totaal_kg: y1[6],
       D_kgh: st.D,
       laatsteB_kgh: st.B,
+      // De bodem als goed gemengd vat (v1.1.22): met wat er deze stap werkelijk uitging, B en V, en de gemiddelde inhoud.
+      x_B: mengBodem(a.x_B, a.x_B_in, {
+        B_kgh: st.B, V_kgh: st.V, y_damp: a.y_damp, M_kg: (y0[0] + Math.max(y1[0], 1)) / 2,
+      }, dt_s),
       scheiding: a.scheidingCache,
       kringen: {
         niveau: { ...k.kringen.niveau, integraal: nv.integraal },
@@ -21553,7 +21688,7 @@ function tijdconstantenNu(t) {
   };
 }
 
-  return { CORRELATIE_PROFIELVERTRAGING, CORRELATIES, ZUIGCAPACITEIT_IS_CONSTANT_AANGENOMEN, NIVEAU_LOOPT_DOOR_BOVEN_HONDERD, SAMENSTELLING_REAGEERT_DIRECT, BEKENDE_AFWIJKINGEN, MODELAANNAMEN, STANDEN, beginKringen, beginToestand, massabalansStap, voedingNu, algebraisch, ZOEKTOCHT_DRUK, algebraischGekoppeld, algebraischK01, niveauregeling, temperatuurregeling, opstuwing, evenwichtsdruk_mbar, zuigcapaciteit_m3s, drukregeling, drukstap, profielvertraging, ZOEKTOCHT_SCHEIDING, productverdeling, scheidingUitReflux, GRENS_LICHTE_SLEUTEL_OP, bodemZonderLichteSleutel, beginKringenK02, refluxregeling, vatniveauregeling, algebraischK02, afgeleidenK02, stapK02, afgeleidenK01, stapK01, maximaleTijdstap, stap, simuleer, isNiveauBovenHonderd, isKookpuntZonderWarmte, melding, meldingK02, tijdconstantenNu };
+  return { CORRELATIE_PROFIELVERTRAGING, CORRELATIES, ZUIGCAPACITEIT_IS_CONSTANT_AANGENOMEN, NIVEAU_LOOPT_DOOR_BOVEN_HONDERD, SAMENSTELLING_REAGEERT_DIRECT, BEKENDE_AFWIJKINGEN, MODELAANNAMEN, STANDEN, beginKringen, beginToestand, massabalansStap, voedingNu, algebraisch, ZOEKTOCHT_DRUK, algebraischGekoppeld, algebraischK01, niveauregeling, temperatuurregeling, opstuwing, evenwichtsdruk_mbar, zuigcapaciteit_m3s, drukregeling, drukstap, profielvertraging, ZOEKTOCHT_SCHEIDING, productverdeling, scheidingUitReflux, GRENS_LICHTE_SLEUTEL_OP, bodemZonderLichteSleutel, beginKringenK02, refluxregeling, vatniveauregeling, algebraischK02, afgeleidenK02, mengBodem, stapK02, afgeleidenK01, stapK01, maximaleTijdstap, stap, simuleer, isNiveauBovenHonderd, isKookpuntZonderWarmte, melding, meldingK02, tijdconstantenNu };
 });
 
 __module('src/physics/ruis.js', function (__vraag) {
@@ -35005,14 +35140,14 @@ __module('src/ui/pid.js', function (__vraag) {
  * styles.css), zwart op wit.
  */
 
-const { APPARATEN, inhoudRefluxvatK02_kg } = __vraag('src/physics/installatie.js');
+const { APPARATEN, inhoudRefluxvatK02_kg, lettersOpScherm, tagOpScherm, vergrendelingenVan } = __vraag('src/physics/installatie.js');
 const { reboilerE01, reboilerE03 } = __vraag('src/physics/reboiler.js');
 const { getal } = __vraag('src/physics/opmaak.js');
 const { wToKw } = __vraag('src/physics/units.js');
 const { leesbaar } = __vraag('src/ui/namen.js');
 const { merkje } = __vraag('src/ui/dom.js');
 const { SOORTEN } = __vraag('src/content/wetsoorten.js');
-const { INSTRUMENTEN, APPARAATTAGS, VERGRENDELINGEN, NOTITIETAGS, LEIDINGNAMEN, PID_TEKST, LEGENDA } = __vraag('src/content/pid.js');
+const { INSTRUMENTEN, APPARAATTAGS, VERGRENDELINGEN, NOTITIETAGS, LEIDINGNAMEN, PID_TEKST, LEGENDA, OPNEMERS_PID } = __vraag('src/content/pid.js');
 
 /** Het tekenvlak, in px bij zoom 100 %. */
 const BREEDTE = 1960;
@@ -35057,11 +35192,9 @@ const PLAATS_INSTRUMENT = {
   'K01.FT1': [330, 415],
   'K01.PDT': [250, 470],
   'K01.LSHH': [340, 655],
-  'K01.LSH': [250, 655],
   'K01.LT': [340, 725],
   'K01.LIC': [250, 725],
   'K01.LSLL': [340, 795],
-  'K01.LSL': [250, 795],
   'K01.TT': [560, 560],
   'K01.TIC': [720, 560],
   'K01.TAH': [720, 480],
@@ -35075,11 +35208,9 @@ const PLAATS_INSTRUMENT = {
   'K02.TT2': [1215, 255],
   'K02.PDT': [1010, 450],
   'K02.LSHH': [985, 860],
-  'K02.LSH': [905, 860],
   'K02.LT': [985, 930],
   'K02.LIC': [905, 930],
   'K02.LSLL': [985, 1000],
-  'K02.LSL': [905, 1000],
   'K02.TT': [1215, 790],
   'K02.TIC': [1360, 800],
   'K02.TAH': [1360, 720],
@@ -35091,9 +35222,31 @@ const PLAATS_INSTRUMENT = {
   'K02.V02.LSHH': [1700, 265],
   'K02.V02.LT': [1780, 265],
   'K02.V02.LSLL': [1860, 265],
-  'K02.V02.LSH': [1740, 180],
   'K02.V02.LIC': [1660, 585],
 };
+
+/**
+ * Waar de functies van een eigen opnemer staan (v1.1.22, besluit K7): de kolom van hun letters (x, met het anker: end links van de cirkel,
+ * start rechts ervan, middle eronder) en de voetlijn van de eerste regel (y); elke volgende regel FUNCTIE_STAP lager. De ruiten van een
+ * functie staan in haar regel, aan de kant van de letters die van de cirkel af ligt.
+ */
+const PLAATS_FUNCTIES = {
+  'K01.LSHH': { x: 298, y: 648, anker: 'end' },
+  'K01.LSLL': { x: 298, y: 784, anker: 'end' },
+  'VAC.PAHH': { x: 1318, y: 50, anker: 'end' },
+  'K02.LSHH': { x: 943, y: 853, anker: 'end' },
+  'K02.LSLL': { x: 943, y: 989, anker: 'end' },
+  'K02.V02.LSHH': { x: 1738, y: 188, anker: 'start' },
+  'K02.V02.LSLL': { x: 1860, y: 384, anker: 'middle' },
+};
+const FUNCTIE_STAP = 24;
+/** De afstand van de letters van een functie tot haar eerste ruit, en van ruit tot ruit; de halve hoogte van zo een kleine ruit. */
+const RUIT_AFSTAND = { end: -60, start: 60, middle: 40 };
+const RUIT_STAP = 28;
+const RUIT_KLEIN = 12;
+
+/** Per functie van een opnemer: de opnemer (OPNEMERS_PID). */
+const OPNEMER_VAN = new Map(OPNEMERS_PID.flatMap((o) => o.functies.map((f) => [f, o])));
 
 /**
  * Waar elke regelklep staat (x, y; de y van een klep op de voeding van een kolom volgt uit de voedingshoogte), op welke lijn (h
@@ -35212,8 +35365,6 @@ function aansluitingen(v) {
 const SIGNALEN = [
   ['K01.LT', 'K01.LIC', [[308, 725], [282, 725]]],
   ['K01.LIC', 'K01.LV', [[218, 725], [190, 725], [190, 960], [680, 960], [680, 948]]],
-  ['K01.LSHH', 'K01.LSH', [[308, 655], [282, 655]]],
-  ['K01.LSLL', 'K01.LSL', [[308, 795], [282, 795]]],
   ['K01.TT', 'K01.TIC', [[592, 560], [688, 560]]],
   ['K01.TT', 'K01.TAH', [[560, 528], [560, 480], [688, 480]]],
   ['K01.TIC', 'K01.TV', [[720, 592], [720, 607]]],
@@ -35222,8 +35373,6 @@ const SIGNALEN = [
   ['VAC.PIC', 'VAC.PV', [[1710, 72], [1710, 82]]],
   ['K02.LT', 'K02.LIC', [[953, 930], [937, 930]]],
   ['K02.LIC', 'K02.LV', [[873, 930], [845, 930], [845, 1062], [1420, 1062], [1420, 1070]]],
-  ['K02.LSHH', 'K02.LSH', [[953, 860], [937, 860]]],
-  ['K02.LSLL', 'K02.LSL', [[953, 1000], [937, 1000]]],
   ['K02.TT', 'K02.TIC', [[1247, 790], [1328, 800]]],
   ['K02.TT', 'K02.TAH', [[1215, 758], [1215, 720], [1328, 720]]],
   ['K02.TIC', 'K02.TV', [[1360, 832], [1360, 857]]],
@@ -35232,7 +35381,6 @@ const SIGNALEN = [
   ['K02.FT2', 'K02.FIC', [[1812, 712], [1850, 712], [1850, 460], [1440, 460], [1440, 400], [1422, 400]]],
   ['K02.V02.LT', 'K02.V02.LIC', [[1780, 233], [1780, 222], [1925, 222], [1925, 585], [1692, 585]]],
   ['K02.V02.LIC', 'K02.V02.LV', [[1660, 617], [1660, 622]]],
-  ['K02.V02.LSHH', 'K02.V02.LSH', [[1700, 233], [1700, 180], [1708, 180]]],
 ];
 
 /** Het notitievak en de titelhoek. */
@@ -35476,33 +35624,92 @@ function symboolRestrictie(g, x, y, richting) {
 
 /**
  * De letters en de plek van een tag: boven de letters van de functie (het deel met een lettercode), onder de rest. K01.LIC: LIC
- * boven K01; K01.E01.TT: TT boven K01.E01.
+ * boven K01; K01.E01.TT: TT boven K01.E01. De letters komen uit de namentabel van beide modules (physics/installatie.js): K01.LSH
+ * staat er als LAH boven K01, VAC.PAHH als PSHH boven VAC (ISA-5.1; model2-alarmlijst).
  *
  * @param {string} tag de tag
  * @returns {{letters: string, plek: string}} de twee regels in de cirkel
  */
 function tagRegels(tag) {
   const delen = tag.split('.');
-  return { letters: delen[delen.length - 1], plek: delen.slice(0, -1).join('.') };
+  return { letters: lettersOpScherm(delen[delen.length - 1]), plek: delen.slice(0, -1).join('.') };
 }
 
-/** Een instrument: een cirkel (veld), of een cirkel in een vierkant met een streep (besturingssysteem), met de tag erin. */
-function symboolInstrument(g, cx, cy, soort, tag) {
+/**
+ * Het begin van het voorgelezen label van een instrument of regelklep: de naam zoals hij op de tekening staat, de letters en de plek
+ * (LAH K01), met de interne tag erachter (LAH K01 (K01.LSH)). Een schermlezer en spraakbediening noemen zo wat de gebruiker ziet
+ * (WCAG 2.5.3 "Label in Name"; model2-alarmlijst).
+ *
+ * @param {string} tag de tag
+ * @returns {string} de getoonde naam met de interne tag
+ */
+function getoondeNaam(tag) {
+  const r = tagRegels(tag);
+  return r.letters + ' ' + r.plek + ' (' + tag + ')';
+}
+
+/**
+ * Een instrument: een cirkel (veld), of een cirkel in een vierkant met een streep (besturingssysteem), met de tag erin; of, bij een eigen
+ * opnemer (r: { letters, plek }), haar letters en haar naam.
+ */
+function symboolInstrument(g, cx, cy, soort, tag, regels = tagRegels(tag)) {
   if (soort === 'dcs') {
     g.appendChild(svg('rect', { x: cx - R_BEL, y: cy - R_BEL, width: 2 * R_BEL, height: 2 * R_BEL, class: 'pid__vak' }));
   }
   g.appendChild(svg('circle', { cx, cy, r: R_BEL, class: 'pid__bel' }));
   if (soort === 'dcs') g.appendChild(pad([[cx - R_BEL, cy], [cx + R_BEL, cy]], 'pid__lijn'));
-  const r = tagRegels(tag);
+  const r = regels;
   g.appendChild(tekst(cx, cy - 8, r.letters, 'pid__tekst pid__letters', 'middle'));
   g.appendChild(tekst(cx, cy + 16, r.plek, 'pid__tekst pid__plek', 'middle'));
 }
 
-/** Een vergrendeling: een ruit met haar nummer. */
-function symboolVergrendeling(g, x, y, id) {
-  const h = 21;
+/** Een vergrendeling: een ruit met haar nummer; klein (h = RUIT_KLEIN) in de regel van een functie. */
+function symboolVergrendeling(g, x, y, id, h = 21) {
   g.appendChild(svg('path', { d: 'M' + x + ' ' + (y - h) + ' L' + (x + h) + ' ' + y + ' L' + x + ' ' + (y + h) + ' L' + (x - h) + ' ' + y + ' Z', class: 'pid__vak' }));
   g.appendChild(tekst(x, y + 5, id, 'pid__tekst', 'middle'));
+}
+
+/**
+ * De functies van een eigen opnemer naast haar cirkel (v1.1.22, besluit K7): per functie een regel met haar letters (uit de namentabel van
+ * beide modules), klikbaar naar haar wet, en de kleine ruiten van de vergrendelingen die zij uitvoert (VERGRENDELING_TRIPS in
+ * physics/installatie.js). De eigen functie van de opnemer (de trip die haar tag draagt) hoort bij de cirkel zelf: haar letters staan
+ * in de groep van de cirkel; de andere functies zijn elk een eigen groep met hun tag.
+ *
+ * @param {SVGElement} wortel de tekening
+ * @param {object} opnemer uit OPNEMERS_PID
+ * @param {SVGElement} cirkel de groep van de cirkel van de opnemer
+ * @param {Function} naar functie(soort, id): opent een adres van de router
+ */
+function tekenFuncties(wortel, opnemer, cirkel, naar) {
+  const p = PLAATS_FUNCTIES[opnemer.tag];
+  if (!p) throw new Error('pid.js: de opnemer ' + opnemer.tag + ' heeft geen plek voor haar functies op het P&ID.');
+  opnemer.functies.forEach((f, n) => {
+    const ins = INSTRUMENTEN.find((x) => x.tag === f);
+    if (!ins) throw new Error('pid.js: de functie ' + f + ' van ' + opnemer.tag + ' staat niet in de instrumenten.');
+    const y = p.y + n * FUNCTIE_STAP;
+    const letters = lettersOpScherm(f.split('.').pop());
+    if (f === opnemer.tag) {
+      cirkel.appendChild(tekst(p.x, y, letters, 'pid__tekst pid__letters pid__functie', p.anker));
+    } else {
+      const g = svg('g', { class: 'pid__functie pid__klik', 'data-tag': f, 'data-pid-wet': ins.wet, 'data-symbool': 'functie', 'data-opnemer': opnemer.tag });
+      g.appendChild(tekst(p.x, y, letters, 'pid__tekst pid__letters', p.anker));
+      klikbaar(g, letters + ' ' + opnemer.naam + ' (' + f + '): ' + ins.naam + '. Open de wet erachter: ' + ins.wet + '.', () => naar('wet', ins.wet));
+      wortel.appendChild(g);
+    }
+    const ids = vergrendelingenVan(f);
+    ids.forEach((id, k) => {
+      const v = VERGRENDELINGEN.find((x) => x.id === id);
+      // In leesvolgorde: links van de letters staat de eerste het verst weg.
+      const stap = p.anker === 'end' ? ids.length - 1 - k : k;
+      const x = p.x + RUIT_AFSTAND[p.anker] + Math.sign(RUIT_AFSTAND[p.anker]) * stap * RUIT_STAP;
+      const r = svg('g', { class: 'pid__vergrendeling', 'data-vergrendeling': id, 'data-functie': f, 'data-symbool': 'vergrendeling' });
+      symboolVergrendeling(r, x, y - 5, id, RUIT_KLEIN);
+      const titel = svg('title');
+      titel.textContent = leesbaar(id + ': ' + v.actie + '; door ' + v.trips.map(tagOpScherm).join(', '));
+      r.appendChild(titel);
+      wortel.appendChild(r);
+    });
+  });
 }
 
 /* ==================================================================== *
@@ -35608,16 +35815,27 @@ function tekenPidSvg(inst, naar) {
       const r = tagRegels(ins.tag);
       g.appendChild(tekst(k.naam[0], k.naam[1], r.letters, 'pid__tekst pid__letters', k.naam[2]));
       g.appendChild(tekst(k.naam[0], k.naam[1] + 16, r.plek, 'pid__tekst pid__klepnaam', k.naam[2]));
-      klikbaar(g, ins.tag + ': ' + ins.naam + '. Open de uitleg van ' + ins.apparaat + '.', () => naar('apparaat', ins.apparaat));
+      klikbaar(g, getoondeNaam(ins.tag) + ': ' + ins.naam + '. Open de uitleg van ' + ins.apparaat + '.', () => naar('apparaat', ins.apparaat));
       wortel.appendChild(g);
       continue;
     }
+    const opnemer = OPNEMER_VAN.get(ins.tag);
+    // Een functie op een eigen opnemer staat naast die opnemer (hieronder), niet in een eigen cirkel; de trip van de opnemer zelf staat in
+    // haar cirkel als eerste regel ernaast (v1.1.22, besluit K7).
+    if (opnemer && opnemer.tag !== ins.tag) continue;
     const plek = PLAATS_INSTRUMENT[ins.tag];
     if (!plek) throw new Error('pid.js: het instrument ' + ins.tag + ' heeft geen plek op het P&ID.');
     const g = svg('g', { class: 'pid__instrument pid__klik', 'data-tag': ins.tag, 'data-pid-wet': ins.wet, 'data-symbool': ins.soort });
-    symboolInstrument(g, plek[0], plek[1], ins.soort, ins.tag);
-    klikbaar(g, ins.tag + ': ' + ins.naam + '. Open de wet erachter: ' + ins.wet + '.', () => naar('wet', ins.wet));
-    wortel.appendChild(g);
+    if (opnemer) {
+      symboolInstrument(g, plek[0], plek[1], ins.soort, ins.tag, { letters: opnemer.letters, plek: opnemer.naam });
+      klikbaar(g, opnemer.letters + ' ' + opnemer.naam + ' (' + ins.tag + '), met ' + opnemer.functies.map(tagOpScherm).join(', ') + ': ' + ins.naam + '. Open de wet erachter: ' + ins.wet + '.', () => naar('wet', ins.wet));
+      wortel.appendChild(g);
+      tekenFuncties(wortel, opnemer, g, naar);
+    } else {
+      symboolInstrument(g, plek[0], plek[1], ins.soort, ins.tag);
+      klikbaar(g, getoondeNaam(ins.tag) + ': ' + ins.naam + '. Open de wet erachter: ' + ins.wet + '.', () => naar('wet', ins.wet));
+      wortel.appendChild(g);
+    }
     const aansluiting = aansluitingen(v)[ins.tag];
     if (aansluiting) {
       let stuk = [];
@@ -35649,7 +35867,7 @@ function tekenPidSvg(inst, naar) {
     if (v.tags.length === 1 && !APPARAATTAGS[v.tags[0]]) g.setAttribute('data-tag', v.tags[0]);
     symboolVergrendeling(g, plek[0], plek[1], v.id);
     const titel = svg('title');
-    titel.textContent = leesbaar(v.id + ': ' + v.actie + '; door ' + v.trips.join(', '));
+    titel.textContent = leesbaar(v.id + ': ' + v.actie + '; door ' + v.trips.map(tagOpScherm).join(', '));
     g.appendChild(titel);
     wortel.appendChild(g);
   }
@@ -35717,13 +35935,13 @@ function tekenOorzaakGevolg() {
     const th = document.createElement('th');
     th.setAttribute('scope', 'row');
     th.setAttribute('data-tag', trip);
-    th.textContent = trip;
+    th.textContent = tagOpScherm(trip);
     tr.appendChild(th);
     for (const v of VERGRENDELINGEN) {
       const td = document.createElement('td');
       const ja = v.trips.includes(trip);
       td.textContent = ja ? '×' : '';
-      td.setAttribute('aria-label', leesbaar(ja ? trip + ' voert ' + v.id + ' uit' : trip + ' raakt ' + v.id + ' niet'));
+      td.setAttribute('aria-label', leesbaar(ja ? tagOpScherm(trip) + ' voert ' + v.id + ' uit' : tagOpScherm(trip) + ' raakt ' + v.id + ' niet'));
       if (ja) td.setAttribute('data-kruis', trip + ':' + v.id);
       tr.appendChild(td);
     }
@@ -35765,6 +35983,10 @@ function legendaSymbool(symbool) {
       break;
     case 'vergrendeling':
       g.appendChild(svg('path', { d: 'M32 3 L51 22 L32 41 L13 22 Z', class: 'pid__vak' }));
+      break;
+    case 'functie':
+      g.appendChild(tekst(4, 27, 'LSL', 'pid__tekst pid__letters'));
+      symboolVergrendeling(g, 48, 22, 'I3', RUIT_KLEIN);
       break;
     default: throw new Error('pid.js: geen voorbeeld voor het symbool ' + symbool + ' in de legenda.');
   }
@@ -36344,12 +36566,13 @@ function afstemmingTIC(id = 'E01') {
 }
 
 /**
- * De staptest op de duty van E-03, in model 2 GEMETEN (BRONNEN.md 26.33,
- * ronde A4): de temperatuurregelaar van K-02 in HAND, zonder ruis, rekenstap
- * 1 s, vanuit het ontwerppunt de olieklep van 80 naar 78, 82, 75 en 85
- * procent. Een eerste orde met dode tijd, aangepast aan de antwoorden:
+ * De staptest op de duty van E-03, in model 2 GEMETEN (BRONNEN.md 26.33;
+ * opnieuw in v1.1.22, met de bodem als goed gemengd vat): de
+ * temperatuurregelaar van K-02 in HAND, zonder ruis, rekenstap 1 s, vanuit
+ * het ontwerppunt de olieklep van 80 naar 75 en 85 procent. Een eerste orde
+ * met dode tijd, aangepast aan de antwoorden:
  *   - K: de blijvende verandering van de bodemtemperatuur per eenheid
- *     klepstand. Zij hangt af van de richting (9 tot 13,5 K); de lambda-regel
+ *     klepstand. Zij hangt af van de richting (9 tot 13,3 K); de lambda-regel
  *     neemt de grootste, dan is de kring bij de kleinste het traagst en
  *     nergens te scherp;
  *   - theta: tot de bodem 2 procent van haar eindverandering heeft;
@@ -36357,15 +36580,19 @@ function afstemmingTIC(id = 'E01') {
  * Per kW is K ongeveer 0,006 K/kW (gedeeld door Q_max = 2250 kW). Groep 261
  * meet de staptest opnieuw en legt haar naast deze getallen.
  *
+ * Tot v1.1.22 was het 13,5 K, 10 s en 45 s: de bodem stond toen in elke stap
+ * op de snede van het bed en had geen voorraad. Met de voorraad (tau_i =
+ * M / (B + K_i V), 1 tot 3 minuten in het ontwerppunt) antwoordt zij trager.
+ *
  * Wat de staptest NIET is: een eerste orde. De bodem schiet door tot
  * anderhalf keer haar eindverandering en zakt in tien minuten terug: de
  * samenstelling volgt de reflux en het destillaat, en die volgen de vatkring
- * van V-02. De bodem zelf heeft geen warmte-inhoud (CLAUDE.md 13, "Naar v1.2",
- * punt 26).
+ * van V-02. De bodem heeft wel een voorraad aan samenstelling, maar geen
+ * warmte-inhoud (CLAUDE.md 13, "Naar v1.2", punt 26).
  *
  * @type {{K_per_klep: number, theta_s: number, tau_s: number}}
  */
-const STAPTEST_E03 = Object.freeze({ K_per_klep: 13.5, theta_s: 10, tau_s: 45 });
+const STAPTEST_E03 = Object.freeze({ K_per_klep: 13.3, theta_s: 28, tau_s: 93 });
 
 /**
  * De gekozen sluittijd van de temperatuurkring van K-02: lambda = tau, de
@@ -36376,7 +36603,7 @@ const STAPTEST_E03 = Object.freeze({ K_per_klep: 13.5, theta_s: 10, tau_s: 45 })
  *
  * @type {number} [s]
  */
-const LAMBDA_TIC_K02_S = 45;
+const LAMBDA_TIC_K02_S = 93;
 
 /**
  * Lambda-afstemming van een PI-regelaar op een eerste orde met dode tijd.
@@ -36649,6 +36876,7 @@ __module('src/content/pid.js', function (__vraag) {
 
 const { KENGETALLEN: K } = __vraag('src/physics/kengetallen.js');
 const { vulIn } = __vraag('src/physics/opmaak.js');
+const { VERGRENDELING_TRIPS: VT } = __vraag('src/physics/installatie.js');
 
 /** Vult de plaatshouders in een tekst in met de getallen van het model (physics/kengetallen.js), zoals in de rest van model 1. */
 const v = (tekst) => vulIn(tekst, K);
@@ -36680,6 +36908,7 @@ const INSTRUMENTEN = Object.freeze([
   i('K01.LV', 'klep', 'K-01', 'regelklep bodemafvoer K-01', { apparaat: 'P-01' }),
   i('K01.LSLL', 'veld', 'K-01', 'laag-laagbeveiliging bodem K-01, eigen opnemer', { wet: 'WET_ACCUMULATIE', regel: 'WET_OPHOPING_BODEM' }),
   i('K01.LSL', 'dcs', 'K-01', 'beveiliging op de verwarming van E-01: laag niveau, op de opnemer van de laag-laag', { wet: 'WET_ACCUMULATIE', regel: 'WET_OPHOPING_BODEM' }),
+  i('K01.LAL', 'dcs', 'K-01', 'alarm laag niveau bodem K-01, op de opnemer van de laag-laag', { wet: 'WET_ACCUMULATIE', regel: 'WET_OPHOPING_BODEM' }),
   i('K01.LSHH', 'veld', 'K-01', 'hoog-hoogbeveiliging bodem K-01, eigen opnemer', { wet: 'WET_ACCUMULATIE', regel: 'WET_OPHOPING_BODEM' }),
   i('K01.LSH', 'dcs', 'K-01', 'alarm hoog niveau bodem K-01, op de opnemer van de hoog-hoog', { wet: 'WET_ACCUMULATIE', regel: 'WET_OPHOPING_BODEM' }),
   i('K01.TT', 'veld', 'K-01', 'bodemtemperatuur K-01', { wet: 'WET_CLAUSIUS_CLAPEYRON' }),
@@ -36703,6 +36932,7 @@ const INSTRUMENTEN = Object.freeze([
   i('K02.LV', 'klep', 'K-02', 'regelklep bodemafvoer K-02', { apparaat: 'P-02' }),
   i('K02.LSLL', 'veld', 'K-02', 'laag-laagbeveiliging bodem K-02, eigen opnemer', { wet: 'WET_ACCUMULATIE', regel: 'WET_BALANS_BODEM_K02' }),
   i('K02.LSL', 'dcs', 'K-02', 'beveiliging op de verwarming van E-03: laag niveau, op de opnemer van de laag-laag', { wet: 'WET_ACCUMULATIE', regel: 'WET_BALANS_BODEM_K02' }),
+  i('K02.LAL', 'dcs', 'K-02', 'alarm laag niveau bodem K-02, op de opnemer van de laag-laag', { wet: 'WET_ACCUMULATIE', regel: 'WET_BALANS_BODEM_K02' }),
   i('K02.LSHH', 'veld', 'K-02', 'hoog-hoogbeveiliging bodem K-02, eigen opnemer', { wet: 'WET_ACCUMULATIE', regel: 'WET_BALANS_BODEM_K02' }),
   i('K02.LSH', 'dcs', 'K-02', 'alarm hoog niveau bodem K-02, op de opnemer van de hoog-hoog', { wet: 'WET_ACCUMULATIE', regel: 'WET_BALANS_BODEM_K02' }),
   i('K02.TT', 'veld', 'K-02', 'bodemtemperatuur K-02', { wet: 'WET_CLAUSIUS_CLAPEYRON' }),
@@ -36724,6 +36954,7 @@ const INSTRUMENTEN = Object.freeze([
   i('K02.V02.LSLL', 'veld', 'V-02', 'laag-laagbeveiliging refluxvat V-02, eigen opnemer', { wet: 'WET_ACCUMULATIE', regel: 'WET_BALANS_V02' }),
   i('K02.V02.LSHH', 'veld', 'V-02', 'hoog-hoogbeveiliging refluxvat V-02, eigen opnemer', { wet: 'WET_ACCUMULATIE', regel: 'WET_BALANS_V02' }),
   i('K02.V02.LSH', 'dcs', 'V-02', 'alarm hoog niveau refluxvat V-02, op de opnemer van de hoog-hoog', { wet: 'WET_ACCUMULATIE', regel: 'WET_BALANS_V02' }),
+  i('K02.V02.LAL', 'dcs', 'V-02', 'alarm laag niveau refluxvat V-02, op de opnemer van de laag-laag', { wet: 'WET_ACCUMULATIE', regel: 'WET_BALANS_V02' }),
 ]);
 
 /**
@@ -36738,22 +36969,42 @@ const APPARAATTAGS = Object.freeze({
 
 /**
  * De vergrendelingen: per actie de trips die haar uitvoeren, in de volgorde van de kolommen van de oorzaak-gevolgtabel. Het nummer
- * (I1 en verder) staat bij het symbool op de tekening. `tag` is de tag van wat er stopt of dichtgaat.
+ * (I1 en verder) staat bij het symbool op de tekening. `tag` is de tag van wat er stopt of dichtgaat. De trips komen uit de gedeelde
+ * tabel van beide modules (physics/installatie.js, VERGRENDELING_TRIPS).
  */
 const VERGRENDELINGEN = Object.freeze([
-  Object.freeze({ id: 'I1', tags: ['K01.P03', 'K01.XV01'], actie: 'de voeding stopt: P-03 uit en XV-01 dicht', trips: ['K01.LSHH', 'K02.LSHH'] }),
-  Object.freeze({ id: 'I2', tags: ['K01.P01'], actie: 'P-01 stopt', trips: ['K01.LSLL'] }),
-  Object.freeze({ id: 'I3', tags: ['K01.E01'], actie: 'de olieklep van E-01 gaat dicht (K01.TV), de TIC van K-01 naar HAND op nul', trips: ['K01.LSL', 'K01.LSHH', 'K02.LSHH', 'VAC.PAHH'] }),
-  Object.freeze({ id: 'I4', tags: ['K02.P02'], actie: 'P-02 stopt', trips: ['K02.LSLL'] }),
-  Object.freeze({ id: 'I5', tags: ['K02.E03'], actie: 'de olieklep van E-03 gaat dicht (K02.TV), de TIC van K-02 naar HAND op nul', trips: ['K02.LSL', 'K02.LSHH', 'K02.V02.LSHH', 'VAC.PAHH'] }),
-  Object.freeze({ id: 'I6', tags: ['K02.REFLUX'], actie: 'de reflux stopt: de refluxklep (K02.V02.FV) dicht, de FIC naar HAND', trips: ['K02.LSHH'] }),
-  Object.freeze({ id: 'I7', tags: ['K02.P04'], actie: 'P-04 stopt', trips: ['K02.V02.LSLL'] }),
+  Object.freeze({ id: 'I1', tags: ['K01.P03', 'K01.XV01'], actie: 'de voeding stopt: P-03 uit en XV-01 dicht', trips: VT.I1 }),
+  Object.freeze({ id: 'I2', tags: ['K01.P01'], actie: 'P-01 stopt', trips: VT.I2 }),
+  Object.freeze({ id: 'I3', tags: ['K01.E01'], actie: 'de olieklep van E-01 gaat dicht (K01.TV), de TIC van K-01 naar HAND op nul', trips: VT.I3 }),
+  Object.freeze({ id: 'I4', tags: ['K02.P02'], actie: 'P-02 stopt', trips: VT.I4 }),
+  Object.freeze({ id: 'I5', tags: ['K02.E03'], actie: 'de olieklep van E-03 gaat dicht (K02.TV), de TIC van K-02 naar HAND op nul', trips: VT.I5 }),
+  Object.freeze({ id: 'I6', tags: ['K02.REFLUX'], actie: 'de reflux stopt: de refluxklep (K02.V02.FV) dicht, de FIC naar HAND', trips: VT.I6 }),
+  Object.freeze({ id: 'I7', tags: ['K02.P04'], actie: 'P-04 stopt', trips: VT.I7 }),
 ]);
 
 /**
  * Twee tags van de bedieningsmodule die geen instrument in het veld zijn en geen apparaat: zij staan in het notitievak van de
  * tekening, met wat ze zijn.
  */
+/**
+ * DE EIGEN OPNEMERS VAN DE BEVEILIGINGEN (v1.1.22; voorstel-componentbalans.md 4, besluit K7 van de gebruiker, 3 december 2026). Zoals
+ * model 2 ze tekent: een cirkel per eigen opnemer, met de functies die haar lezen ernaast en de ruiten van hun vergrendelingen erachter. De
+ * ruiten staan daarnaast ook bij wat de vergrendeling stopt of sluit (K7). `tag` is het instrument in INSTRUMENTEN dat de cirkel is (zijn
+ * eigen functie, de trip, staat er als eerste regel naast); `letters` en `naam` staan in de cirkel: de naam van de opnemer in model 2
+ * zonder streepje (LT K-01B wordt LT boven K01B, PT vacuüm B wordt PT boven VAC B, met VAC zoals de plek van het vacuüm op de tekening).
+ * `functies`: de tags die de opnemer
+ * lezen, in de volgorde van model 2 (bediening/os/opnemerfaceplate.js, OPNEMERS); groep 178 legt beide naast model 2.
+ */
+const OPNEMERS_PID = Object.freeze([
+  Object.freeze({ tag: 'K01.LSHH', letters: 'LT', naam: 'K01B', functies: Object.freeze(['K01.LSH', 'K01.LSHH']) }),
+  Object.freeze({ tag: 'K01.LSLL', letters: 'LT', naam: 'K01C', functies: Object.freeze(['K01.LAL', 'K01.LSL', 'K01.LSLL']) }),
+  Object.freeze({ tag: 'VAC.PAHH', letters: 'PT', naam: 'VAC B', functies: Object.freeze(['VAC.PAHH']) }),
+  Object.freeze({ tag: 'K02.LSHH', letters: 'LT', naam: 'K02B', functies: Object.freeze(['K02.LSH', 'K02.LSHH']) }),
+  Object.freeze({ tag: 'K02.LSLL', letters: 'LT', naam: 'K02C', functies: Object.freeze(['K02.LAL', 'K02.LSL', 'K02.LSLL']) }),
+  Object.freeze({ tag: 'K02.V02.LSHH', letters: 'LT', naam: 'V02B', functies: Object.freeze(['K02.V02.LSH', 'K02.V02.LSHH']) }),
+  Object.freeze({ tag: 'K02.V02.LSLL', letters: 'LT', naam: 'V02C', functies: Object.freeze(['K02.V02.LAL', 'K02.V02.LSLL']) }),
+]);
+
 const NOTITIETAGS = Object.freeze([
   Object.freeze({ tag: 'ALM.EERSTETRIP', tekst: 'eerste-tripmelding: welke trip het eerst kwam, voor alle trips hierboven (in het besturingssysteem)' }),
   Object.freeze({ tag: 'K02.VERDELING', tekst: 'alleen in het rekenmodel: of de verdeling tussen top en bodem van K-02 op de rand van het model staat; geen meting in een installatie' }),
@@ -36854,11 +37105,15 @@ const PID_TEKST = Object.freeze({
   tagUitleg: 'In een cirkel staan boven de letters van de functie en onder de plek. De eerste letter is de grootheid (L niveau, T'
     + ' temperatuur, P druk, F debiet), de volgende zeggen wat het instrument doet (T meting, I aanwijzing, C regeling, A alarm, S'
     + ' schakelaar, H hoog, L laag, V klep); PDT meet een drukverschil. Samen vormen boven en onder de tag van de bedieningsmodule:'
-    + ' LIC boven K01 is K01.LIC.',
-  // De gebruiker vroeg om "LSH en LSL zijn hoog- en laagalarmen"; in de bedieningsmodule is alleen LSH een alarm, LSL is een trip
-  // (bediening/os/alarmbalk.js, trip: true; physics/beveiliging.js, REDENEN_E01 en REDENEN_E03). Daarom staat hier wat elk is.
-  alarmUitleg: 'LSH is in deze module een hoogalarm: in ISA-5.1 heet dat LAH. LSL is geen alarm maar een beveiliging: zij zet de'
-    + ' verwarming uit (I3 en I5), en heet daarom ook in ISA-5.1 LSL.',
+    + ' LIC boven K01 is K01.LIC. Een eigen opnemer van een beveiliging heet zoals in de bedieningsmodule: LT boven K01B is LT K-01B. De'
+    + ' functies die haar lezen, staan ernaast, elk met de ruit van de vergrendeling die zij uitvoert.',
+  // De gebruiker vroeg om "LSH en LSL zijn hoog- en laagalarmen"; in de bedieningsmodule is alleen het hoog-alarm een alarm, LSL is een trip
+  // (bediening/os/alarmbalk.js, trip: true; physics/beveiliging.js, REDENEN_E01 en REDENEN_E03). Daarom staat hier wat elk is. Sinds
+  // model2-alarmlijst heet het hoog-alarm op het scherm LAH en de hoog-hoog op de topdruk PSHH (de namentabel in physics/installatie.js),
+  // en zijn er laag-alarmen (LAL).
+  alarmUitleg: 'LAH en LAL zijn alarmen: de A staat in ISA-5.1 voor een alarm, dat nergens op ingrijpt. LSHH, LSL en LSLL zijn beveiligingen:'
+    + ' de S staat voor een schakelaar die ingrijpt; LSL zet de verwarming uit (I3 en I5). Zo heet ook de hoog-hoogbeveiliging op de topdruk'
+    + ' PSHH: zij zet E-01 en E-03 uit.',
   maatUitleg: 'Een hoofdmaat komt uit het rekenmodel: diameter en bedhoogte van een kolom, de duty van een reboiler in het'
     + ' ontwerppunt, de damp die een condensor condenseert, de inhoud van V-02, het ontwerpdebiet van een pomp en de topdruk.'
     + ' V-01 heeft in het rekenmodel geen inhoud; bij V-01 staat alleen de stroom.',
@@ -36882,10 +37137,11 @@ const LEGENDA = Object.freeze([
   Object.freeze({ symbool: 'signaal', tekst: 'signaal (gestippeld)' }),
   Object.freeze({ symbool: 'veld', tekst: 'instrument in het veld' }),
   Object.freeze({ symbool: 'dcs', tekst: 'functie in het besturingssysteem, op het scherm van de operator' }),
-  Object.freeze({ symbool: 'vergrendeling', tekst: 'vergrendeling met haar nummer: zie de oorzaak-gevolgtabel' }),
+  Object.freeze({ symbool: 'functie', tekst: 'functie op een eigen opnemer, in het besturingssysteem (LAH, LSHH, LAL, LSL, LSLL, PSHH), met de ruit van de vergrendeling die zij uitvoert' }),
+  Object.freeze({ symbool: 'vergrendeling', tekst: 'vergrendeling met haar nummer, bij de functie die haar uitvoert en bij wat zij stopt of sluit: zie de oorzaak-gevolgtabel' }),
 ]);
 
-  return { PID_NORMEN, INSTRUMENTEN, APPARAATTAGS, VERGRENDELINGEN, NOTITIETAGS, LEIDINGNAMEN, PID_TEKST, LEGENDA };
+  return { PID_NORMEN, INSTRUMENTEN, APPARAATTAGS, VERGRENDELINGEN, OPNEMERS_PID, NOTITIETAGS, LEIDINGNAMEN, PID_TEKST, LEGENDA };
 });
 
 __module('src/ui/router.js', function (__vraag) {

@@ -121,18 +121,18 @@ footer p { margin: 0.15rem 0; }
 
   <h2 id="fouten">Hoe fouten gevangen worden</h2>
   <div class="vak">
-    <h3>Een testsuite van <span class="getal" data-getal="controles">10 285</span> controles</h3>
-    <p>In <span class="getal" data-getal="groepen">258</span> groepen. Ze toetsen de natuurwetten (de massabalans sluit, het kookpunt bij 1013,25 mbar klopt met de literatuur, een hogere druk geeft een hoger kookpunt), de schermen in een echte browser op 1366 × 768 en 1920 × 1080, en de tekst tegen het model: een getal in een zin wordt uit de tekst gelezen en naast de uitkomst van het model gelegd.</p>
-    <p>De suite draait in <span class="getal" data-getal="delen">6</span> delen, elk onder de tien minuten, op netstroom. De bedieningsmodule moet daarbij minstens <span class="getal" data-getal="tempo">30</span> keer sneller rekenen dan de werkelijkheid. Het aantal controles heeft een ondergrens: valt er een weg, dan zakt de suite.</p>
+    <h3>Een testsuite van <span class="getal" data-getal="controles">10 997</span> controles</h3>
+    <p>In <span class="getal" data-getal="groepen">280</span> groepen. Ze toetsen de natuurwetten (de massabalans sluit, het kookpunt bij 1013,25 mbar klopt met de literatuur, een hogere druk geeft een hoger kookpunt), de schermen in een echte browser op 1366 × 768 en 1920 × 1080, en de tekst tegen het model: een getal in een zin wordt uit de tekst gelezen en naast de uitkomst van het model gelegd.</p>
+    <p>De suite draait in <span class="getal" data-getal="delen">8</span> delen, elk onder de tien minuten, op netstroom. De bedieningsmodule moet daarbij minstens <span class="getal" data-getal="tempo">30</span> keer sneller rekenen dan de werkelijkheid. Het aantal controles heeft een ondergrens: valt er een weg, dan zakt de suite.</p>
   </div>
   <div class="vak">
     <h3>Een controle moet kunnen falen</h3>
     <p>Een controle die niet kan falen, controleert niets. Daarom krijgt elke nieuwe controle een tegenproef: dezelfde controle op een opzettelijk foute invoer, die moet zakken. En een controle rekent nooit met de grootheid die zij controleert, maar langs een eigen weg.</p>
   </div>
   <div class="vak">
-    <h3><span class="getal" data-getal="mutaties">1760</span> mutaties</h3>
-    <p>Mutaties zijn opzettelijke fouten in de code: een verkeerd teken, een andere grens, een regel die wegvalt. Ze draaien elk apart, met de echte testsuite, en de suite moet elke fout vangen. Wordt er een niet gevangen, dan gaat het werk niet verder: de controle wordt verscherpt, of de maker beslist. Ze staan in <span class="getal" data-getal="mutatiesets">83</span> reeksen; <span class="getal" data-getal="vervallen">23</span> doen niet meer mee omdat de code waar ze op mikten er niet meer is, elk met de reden erbij.</p>
-    <p>Eerlijk: <span class="getal" data-getal="overlevers">7</span> mutaties uit de eerste rondes van de uitlegmodule worden nog niet gevangen; ze staan op de lijst voor een volgende versie. Van <span class="getal" data-getal="equivalent">3</span> andere is aangetoond dat de gemuteerde code precies hetzelfde doet als de echte: die kan geen controle vangen.</p>
+    <h3><span class="getal" data-getal="mutaties">2163</span> mutaties</h3>
+    <p>Mutaties zijn opzettelijke fouten in de code: een verkeerd teken, een andere grens, een regel die wegvalt. Ze draaien elk apart, met de echte testsuite, en de suite moet elke fout vangen. Wordt er een niet gevangen, dan gaat het werk niet verder: de controle wordt verscherpt, of de maker beslist. Ze staan in <span class="getal" data-getal="mutatiesets">98</span> reeksen; <span class="getal" data-getal="vervallen">26</span> doen niet meer mee, elk met de reden erbij: de code waar ze op mikten is er niet meer, of er is aangetoond dat de gemuteerde code precies hetzelfde doet als de echte (<span class="getal" data-getal="equivalent">3</span>), en die kan geen controle vangen.</p>
+    <p>Overlevers: <span class="getal" data-getal="overlevers">0</span>. De zeven mutaties uit de eerste rondes van de uitlegmodule die lang niet gevangen werden, hebben elk een eigen controle gekregen.</p>
   </div>
   <div class="vak">
     <h3>De vingerafdruk van het rekenmodel</h3>
@@ -140,13 +140,13 @@ footer p { margin: 0.15rem 0; }
   </div>
   <div class="vak">
     <h3>De schermtekst</h3>
-    <p>Elke tekst op de schermen van de bedieningsmodule ligt vast, in <span class="getal" data-getal="schermstanden">116</span> standen van het scherm. Verandert er een zin, dan ziet de maker eerst het verschil; pas na zijn akkoord wordt de referentie bijgewerkt.</p>
+    <p>Elke tekst op de schermen van de bedieningsmodule ligt vast, in <span class="getal" data-getal="schermstanden">181</span> standen van het scherm. Verandert er een zin, dan ziet de maker eerst het verschil; pas na zijn akkoord wordt de referentie bijgewerkt.</p>
   </div>
 
   <h2 id="eisen">De vaste eisen</h2>
   <ul>
-    <li><strong>Bij elk onderwerp de natuurwet of formule erachter</strong>, met haar naam, de formule, de eenheden, een uitleg in gewone taal en een bron. De uitlegmodule heeft <span class="getal" data-getal="wetvensters">24</span> wetvensters; de bedieningsmodule <span class="getal" data-getal="regels">54</span> regels, elk met haar soort: natuurwet, definitie, afgeleide methode, correlatie, regelalgoritme of modelaanname. Een correlatie heet nooit een wet.</li>
-    <li><strong>Elk getal een openbare bron of een afleiding</strong>, met het geldigheidsbereik: de bronnenlijst heeft <span class="getal" data-getal="paragrafen">216</span> paragrafen.</li>
+    <li><strong>Bij elk onderwerp de natuurwet of formule erachter</strong>, met haar naam, de formule, de eenheden, een uitleg in gewone taal en een bron. De uitlegmodule heeft <span class="getal" data-getal="wetvensters">24</span> wetvensters; de bedieningsmodule <span class="getal" data-getal="regels">64</span> regels, elk met haar soort: natuurwet, definitie, afgeleide methode, correlatie, regelalgoritme of modelaanname. Een correlatie heet nooit een wet.</li>
+    <li><strong>Elk getal een openbare bron of een afleiding</strong>, met het geldigheidsbereik: de bronnenlijst heeft <span class="getal" data-getal="paragrafen">222</span> paragrafen.</li>
     <li><strong>Geen gegevens van een vorige werkgever.</strong> Geen setpoints, tekeningen, procedures of procesdata uit de praktijk, en geen bedrijfsnamen. Praktijkervaring geeft richting: wat realistisch is en wat een operator moet zien. De getallen komen uit de literatuur.</li>
     <li><strong>Eerlijk wat een aanname is.</strong> Een waarde zonder bron is gemarkeerd, in de module zelf en in de bronnenlijst. Waar het model iets niet rekent, zegt het scherm dat, bij de meting die het raakt.</li>
   </ul>
@@ -154,7 +154,7 @@ footer p { margin: 0.15rem 0; }
   <h2 id="didactiek">De didactiek</h2>
   <p>De opbouw volgt 4C/ID, het vier-componentenmodel van J. J. G. van Merriënboer en P. A. Kirschner (<em>Ten Steps to Complex Learning</em>, 3e druk, 2018):</p>
   <ul>
-    <li><strong>Leertaken</strong> van eenvoudig naar complex, met afnemende hulp: <span class="getal" data-getal="leertaken">7</span> leertaken in de uitlegmodule, en <span class="getal" data-getal="scenarios">3</span> scenario's in de bedieningsmodule, elk met een nabespreking.</li>
+    <li><strong>Leertaken</strong> van eenvoudig naar complex, met afnemende hulp: <span class="getal" data-getal="leertaken">7</span> leertaken in de uitlegmodule, en <span class="getal" data-getal="scenarios">5</span> scenario's in de bedieningsmodule, elk met een nabespreking.</li>
     <li><strong>Ondersteunende informatie</strong>, het waarom: de uitlegmodule. Bij elk apparaat wat het doet, welke wet erachter zit en wat er in bedrijf misgaat.</li>
     <li><strong>Procedurele informatie</strong>, het hoe: de bedieningsmodule. Faceplates, regelaars en beveiligingen zoals in een controlekamer, met bij elke regel de uitleg op het moment dat je haar nodig hebt.</li>
     <li><strong>Deeltaakoefening</strong>, waar routine nodig is: trendbeelden aflezen in de uitlegmodule.</li>
@@ -178,12 +178,22 @@ footer p { margin: 0.15rem 0; }
     <li><time datetime="2026-11-26">26 november 2026</time> <span class="versie" data-module="bediening" data-versie="0.16">Bedieningsmodule 0.16</span>: de nabespreking volgt de stand van de regelaars.</li>
     <li><time datetime="2026-11-26">26 november 2026</time> <span class="versie" data-module="uitleg" data-versie="1.1.19">Uitlegmodule 1.1.19</span>: de bronnen nagelopen op leveranciers, en de publicatie, met deze pagina.</li>
     <li><time datetime="2026-11-27">27 november 2026</time> <span class="versie" data-module="uitleg" data-versie="1.1.20">Uitlegmodule 1.1.20</span>: de licentie in haar officiële tekst, met de lijst van de bestanden in de README.</li>
+    <li><time datetime="2026-11-28">28 november 2026</time> <span class="versie" data-module="bediening" data-versie="0.17">Bedieningsmodule 0.17</span>: scenario 4, een meting die wegdrijft.</li>
+    <li><time datetime="2026-12-02">2 december 2026</time> <span class="versie" data-module="uitleg" data-versie="1.1.21">Uitlegmodule 1.1.21</span>: de namen op het P&amp;ID volgens ISA-5.1, LAH en PSHH.</li>
+    <li><time datetime="2026-12-02">2 december 2026</time> <span class="versie" data-module="bediening" data-versie="0.18">Bedieningsmodule 0.18</span>: de alarmlijst, met prioriteit, kwiteren en laag-alarmen.</li>
+    <li><time datetime="2026-12-03">3 december 2026</time> <span class="versie" data-module="uitleg" data-versie="1.1.22">Uitlegmodule 1.1.22</span>: de bodem van K-02 als goed gemengd vat, en het P&amp;ID met de opnemers van de bedieningsmodule.</li>
+    <li><time datetime="2026-12-03">3 december 2026</time> <span class="versie" data-module="bediening" data-versie="0.19">Bedieningsmodule 0.19</span>: de bodem van K-02 met haar voorraad, en de nabespreking in twee paden.</li>
+    <li><time datetime="2026-12-05">5 december 2026</time> <span class="versie" data-module="bediening" data-versie="0.20">Bedieningsmodule 0.20</span>: scenario 5, en een trend van de eigen opnemers op de faceplate.</li>
+    <li><time datetime="2026-12-07">7 december 2026</time> <span class="versie" data-module="bediening" data-versie="0.21">Bedieningsmodule 0.21</span>: de storingen van de instructeur voor elke meting, pomp en klep, en een venster om ze in te brengen.</li>
+    <li><time datetime="2026-12-08">8 december 2026</time> <span class="versie" data-module="uitleg" data-versie="1.1.23">Uitlegmodule 1.1.23</span>: de aannamen zonder bron met hun oordeel, en een eigen controle voor de zeven mutaties die lang niet gevangen werden.</li>
+    <li><time datetime="2026-12-08">8 december 2026</time> <span class="versie" data-module="bediening" data-versie="0.22">Bedieningsmodule 0.22</span>: de massabalans op het overzicht, de modelgrens bij elke meting, en de uitleg na elke trip.</li>
+    <li><time datetime="2026-12-08">8 december 2026</time> <span class="versie" data-module="bediening" data-versie="1.0">Bedieningsmodule 1.0</span>: versie 1.0, beoordeeld door de maker, zelf procesoperator en trainer, en niet beproefd met een groep operators.</li>
   </ol>
-  <p>In totaal <span class="getal" data-getal="versies">42</span> versies van de twee modules, tussen 22 september en 27 november 2026.</p>
+  <p>In totaal <span class="getal" data-getal="versies">52</span> versies van de twee modules, tussen 22 september en 8 december 2026.</p>
   <h3>Wat er nog komt</h3>
   <ul>
-    <li>In de bedieningsmodule: scenario 4 en 5, een alarmlijst met kwiteren en prioriteit, een scherm voor de instructeur om zelf storingen in te brengen, en de condensors als regelkring.</li>
-    <li>Een proef met een operator uit de doelgroep die de modules nooit zag. Pas daarna komt versie 1.0 van de bedieningsmodule.</li>
+    <li>In de bedieningsmodule: de condensors als regelkring, en compacte faceplates die je kunt verplaatsen en vergroten.</li>
+    <li>In de uitlegmodule, voor versie 1.2: een eerste kennismaking door een operator uit de doelgroep die de module nooit zag.</li>
   </ul>
 
   <h2 id="niet">Wat het niet is</h2>
@@ -192,7 +202,7 @@ footer p { margin: 0.15rem 0; }
       <li><strong>Geen echte installatie.</strong> De installatie is generiek: apparaatnummers als K-01 en E-01, afgeronde waarden uit de literatuur.</li>
       <li><strong>Een rekenmodel met aannames.</strong> Het model rekent sommige dingen bewust niet, bijvoorbeeld de warmte die nog in een bodem zit, of het volume van het vacuümsysteem. Waar dat telt, zegt het scherm het.</li>
       <li><strong>Geen ontwerpgereedschap en geen operator training simulator.</strong> Reken er geen kolom mee uit, en toets er geen bediening mee van een bestaande installatie.</li>
-      <li><strong>Nog niet beproefd door een operator uit de doelgroep.</strong></li>
+      <li><strong>Niet beproefd met een groep operators uit de doelgroep.</strong></li>
     </ul>
   </div>
 
